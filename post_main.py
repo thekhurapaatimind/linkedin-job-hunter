@@ -1,6 +1,6 @@
 import time
 from config import CANDIDATE_PROFILE, MIN_MATCH_SCORE
-from post_extractor import search_hiring_posts, MANAGER_POST_QUERIES
+from post_extractor import search_hiring_posts, fetch_single_post, MANAGER_POST_QUERIES
 from post_evaluator import evaluate_manager_post
 from post_notifier import send_post_lead_alert
 from db import init_post_db, post_exists, save_manager_post
@@ -13,9 +13,13 @@ def run_post_pipeline():
     total_alerted = 0
 
     for query in MANAGER_POST_QUERIES:
-        posts = search_hiring_posts(query, max_posts=5)
+        post_urls = search_hiring_posts(query, max_posts=5)
 
-        for post in posts:
+        for url in post_urls:
+            post = fetch_single_post(url)
+            if not post:
+                continue
+
             post_id = post["post_id"]
             if post_exists(post_id):
                 print(f"[Skip] Already in DB: {post['author']} ({post_id})")
