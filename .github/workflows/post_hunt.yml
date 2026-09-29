@@ -1,0 +1,33 @@
+name: Scheduled Hiring Manager Post Hunter
+
+on:
+  schedule:
+    # Runs at hours 2, 6, 10, 14, 18, 22 UTC (interleaved exactly 2 hours after job hunter)
+    - cron: '0 2,6,10,14,18,22 * * *'
+  workflow_dispatch:
+
+jobs:
+  post-hunt:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run Post Hunter
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python post_main.py
+      - name: Commit and push DB
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add jobs.db
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: persist manager_posts state [skip ci]" && git push)

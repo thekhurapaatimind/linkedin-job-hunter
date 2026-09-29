@@ -39,3 +39,37 @@ def save_job(job_data: dict, db_path: str = DB_PATH):
             (job_id, title, company, location, apply_url, score, verdict, summary, rejection_reason, tailored_bullets, status)
             VALUES (:job_id, :title, :company, :location, :apply_url, :score, :verdict, :summary, :rejection_reason, :tailored_bullets, :status)
         """, job_data)
+
+# Append to db.py (do NOT remove existing code)
+
+def init_post_db(db_path: str = DB_PATH):
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS manager_posts (
+                post_id TEXT PRIMARY KEY,
+                author TEXT,
+                post_url TEXT,
+                detected_role TEXT,
+                score INTEGER,
+                verdict TEXT,
+                extracted_contact TEXT,
+                comment_draft TEXT,
+                dm_draft TEXT,
+                status TEXT DEFAULT 'NEW',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+def post_exists(post_id: str, db_path: str = DB_PATH) -> bool:
+    with sqlite3.connect(db_path) as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT 1 FROM manager_posts WHERE post_id = ?", (post_id,))
+        return cursor.fetchone() is not None
+
+def save_manager_post(post_data: dict, db_path: str = DB_PATH):
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("""
+            INSERT OR REPLACE INTO manager_posts
+            (post_id, author, post_url, detected_role, score, verdict, extracted_contact, comment_draft, dm_draft, status)
+            VALUES (:post_id, :author, :post_url, :detected_role, :score, :verdict, :extracted_contact, :comment_draft, :dm_draft, :status)
+        """, post_data)
