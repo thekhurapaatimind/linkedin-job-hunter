@@ -7,6 +7,10 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 
+# Notion Settings
+NOTION_API_KEY = os.getenv("NOTION_API_KEY", "")
+NOTION_DATABASE_ID = os.getenv("NOTION_DATABASE_ID", "")
+
 SEARCH_KEYWORDS = os.getenv("SEARCH_KEYWORDS", "Java Backend Software Engineer")
 SEARCH_LOCATION = os.getenv("SEARCH_LOCATION", "Bengaluru, Karnataka, India")
 MIN_MATCH_SCORE = int(os.getenv("MIN_MATCH_SCORE", "75"))

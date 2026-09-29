@@ -4,8 +4,9 @@ from extractor import fetch_all_job_listings, fetch_job_description
 from db import init_db, job_exists, save_job
 from evaluator import evaluate_job
 from notifier import send_job_alert
+from notion_sync import add_job_to_notion  # <--- Import Notion Sync
 
-NUM_PAGES_TO_SCAN = 3  # Scans ~75 jobs per run
+NUM_PAGES_TO_SCAN = 3
 
 def run():
     init_db()
@@ -23,7 +24,7 @@ def run():
             continue
 
         print(f"Processing: {job['title']} at {job['company']}")
-        time.sleep(2)  # Crawl pacing
+        time.sleep(2)
         description = fetch_job_description(job_id)
         if not description:
             continue
@@ -46,8 +47,9 @@ def run():
         save_job(job_record)
 
         if score >= MIN_MATCH_SCORE:
-            print(f"-> Match found ({score}/100)! Alerting via Telegram.")
+            print(f"-> Match found ({score}/100)! Dispatching Telegram & Notion.")
             send_job_alert(job, eval_result)
+            add_job_to_notion(job, eval_result)  # <--- Pushes directly to your board
         else:
             print(f"-> Score {score} below threshold ({MIN_MATCH_SCORE}). Stored as skipped.")
 
