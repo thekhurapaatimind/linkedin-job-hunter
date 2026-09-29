@@ -1,8 +1,6 @@
 __pycache__/
 *.py[cod]
 .env
-*.db
-*.sqlite3
 venv/
 .venv/
 google_creds.json
