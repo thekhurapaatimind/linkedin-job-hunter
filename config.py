@@ -3,46 +3,30 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+OPENAI_API_KEY = os.getenv("GROQ_API_KEY")
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
+LINKEDIN_LI_AT_COOKIE = os.getenv("LINKEDIN_LI_AT_COOKIE", "")
 
-# Notion Settings
-NOTION_API_KEY = os.getenv("NOTION_API_KEY", "")
-NOTION_DATABASE_ID = os.getenv("NOTION_DATABASE_ID", "")
+MIN_MATCH_SCORE = 72
 
-SEARCH_KEYWORDS = os.getenv("SEARCH_KEYWORDS", "Java Backend Software Engineer")
-SEARCH_LOCATION = os.getenv("SEARCH_LOCATION", "Bengaluru, Karnataka, India")
-MIN_MATCH_SCORE = int(os.getenv("MIN_MATCH_SCORE", "75"))
+CANDIDATE_NAME = "Aayushi Choubey"
+CANDIDATE_FIRST_NAME = "Aayushi"
 
 CANDIDATE_PROFILE = """
-Candidate Name: Aayushi Choubey
-Role: Backend Software Engineer / Distributed Systems Engineer (2+ years of experience)
-Education: B.Tech, Electrical Engineering, IIT Indore (2024)
+Candidate: Aayushi Choubey
+Education: B.Tech in Electrical Engineering, Indian Institute of Technology (IIT) Indore (2020 - 2024).
+Current Role: Member Technical Staff (Backend Software Engineer) at Oracle Cloud Infrastructure (OCI) in Bengaluru (July 2024 - Present, plus 3-month Software Intern at Oracle in 2023). Total Experience: ~2 Years 3 Months.
+Notice Period: 15 Days or less (Immediate / Short Notice).
+Target Compensation: 30 LPA Fixed and above (Tier-1 Product / High-Scale Startups / SDE-2).
 
-Primary Technical Stack:
-- Core Languages: Java 17, Java 11/8, Python 3, SQL, Bash
-- Backend Frameworks & Web: Dropwizard 3, Jersey 2 (JAX-RS), Google Guice (Inversion of Control/DI), REST APIs, OpenAPI/Swagger 2.0, Jackson
-- Concurrency & Architecture: Distributed Systems, Asynchronous State-Machine Workflows, Optimistic Concurrency Control (OCC / Row Revisioning), Idempotency, Circuit Breakers, Retry/Backoff Strategies, Thundering-Herd Mitigation
-- Cloud & Infrastructure: Oracle Cloud Infrastructure (OCI), GCP, Terraform (HCL), Docker, Linux, OCI DevOps/Shepherd, CI/CD Canary Deployments, Microservices
-- Data Stores & Persistence: Oracle Kiev (Transactional Key-Value/Document Store with ACID & OCC), Oracle DB, MySQL, JDBI 3, BigQuery
-- Security & Compliance: FIPS Cryptographic Compliance, HashiCorp Vault / Secret Service, JWT/Nimbus JOSE, TLS/Certificates, Supply-Chain Security
-- Testing & Code Quality: JUnit 5/Jupiter, Mockito, JaCoCo (>80% coverage), SpotBugs, PMD, Checkstyle, Static Analysis
-- Observability: OpenCensus, Dropwizard Metrics/Codahale, SLF4J, Logback structured logging, Request Tracing
-
-Key Work Experience (Oracle Cloud Infrastructure - MTS):
-- Designed and developed Java REST APIs and asynchronous workflows to automate instance decommissioning and hardware retirement with zero-downtime migration.
-- Fixed race conditions during thundering-herd instance launches using optimistic concurrency control (row revisioning in Kiev), preventing retry storms and provisioning outages.
-- Resolved distributed authentication circuit-breaker failures across 7+ global regions.
-- Automated large-scale cloud instance provisioning across thousands of hosts using Terraform and OCI Java SDK.
-- Implemented static analysis (SpotBugs, Checkstyle, PMD) and supply-chain artifact security across CI/CD release pipelines.
-
-Target Roles:
-- Backend Software Engineer (Java)
-- Distributed Systems Engineer
-- Cloud Infrastructure Software Engineer
-- Member of Technical Staff (MTS) / SDE-2
-
-Target Locations:
-- Bengaluru, Karnataka, India (or Remote)
+Core Technical Stack:
+- Languages & Frameworks: Java 17, Dropwizard 3, Spring Boot 3, Python 3.13, Golang, RESTful APIs, Google Guice.
+- Distributed Systems & Cloud: High-scale distributed control plane, asynchronous workflows, state-machine driven automation, microservices, Oracle Kiev (Distributed KV store), Terraform (HCL), Docker, CI/CD, DevSecOps.
+- Key Achievements:
+  * Control Plane Lifecycle: Designed zero-downtime Java 17 REST APIs and state-machine asynchronous workflows for large-scale compute instance decommissioning and safe live migrations.
+  * Concurrency & Race Condition Elimination: Engineered relationship-aware deletion safeguards and mitigated a recurring thundering-herd race condition in NUMA-aware instance placement, eliminating stale-capacity failures and retry storms during massive parallel provisioning.
+  * Infrastructure Reliability: Debugged authentication circuit-breaker failures across 7 region builds, reducing 4 hours of launch delay per incident. Automated host provisioning across hundreds of backend hosts with Terraform.
+  * Security: Remediated vulnerable Maven/Artifactory configurations across 5 partner infrastructure teams, ensuring automated dependency patching and zero-downtime certificate rotation.
+  * Projects: GreenCompute — Carbon-aware batch workload optimizer using spot vs. standard VM pricing and grid carbon intensity metrics.
 """
