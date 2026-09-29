@@ -38,7 +38,7 @@ jobs:
           GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
           SEARCH_KEYWORDS: 'Java Backend Engineer Dropwizard Microservices Distributed Systems'
           SEARCH_LOCATION: 'Bengaluru, Karnataka, India'
-          MIN_MATCH_SCORE: 75
+          MIN_MATCH_SCORE: 50
         run: python main.py
 
       - name: Commit and push updated database
