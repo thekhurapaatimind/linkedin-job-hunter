@@ -10,8 +10,8 @@ HEADERS = {
     )
 }
 
-def fetch_job_listings(keywords: str, location: str, start: int = 0) -> List[Dict]:
-    """Fetch public job listings without logging into LinkedIn."""
+def fetch_job_listings_page(keywords: str, location: str, start: int = 0) -> List[Dict]:
+    """Fetch a single page of public job listings."""
     url = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
     params = {
         "keywords": keywords,
@@ -37,7 +37,6 @@ def fetch_job_listings(keywords: str, location: str, start: int = 0) -> List[Dic
             continue
 
         raw_url = link_elem["href"].split("?")[0]
-        # Extract the numeric job ID from the URL or data-entity-urn
         job_id = raw_url.split("-")[-1]
 
         jobs.append({
@@ -48,6 +47,29 @@ def fetch_job_listings(keywords: str, location: str, start: int = 0) -> List[Dic
             "apply_url": raw_url,
         })
     return jobs
+
+def fetch_all_job_listings(keywords: str, location: str, pages: int = 3) -> List[Dict]:
+    """Crawl multiple pages (25 jobs per page) and deduplicate."""
+    all_jobs = []
+    seen_ids = set()
+
+    for page in range(pages):
+        start = page * 25
+        print(f"Fetching page {page + 1}/{pages} (start index {start})...")
+        listings = fetch_job_listings_page(keywords=keywords, location=location, start=start)
+
+        if not listings:
+            print("No more listings found on this page.")
+            break
+
+        for job in listings:
+            if job["job_id"] not in seen_ids:
+                seen_ids.add(job["job_id"])
+                all_jobs.append(job)
+
+        time.sleep(2)  # Respectful delay between page fetches
+
+    return all_jobs
 
 def fetch_job_description(job_id: str) -> str:
     """Fetch the full job description text for a specific posting."""

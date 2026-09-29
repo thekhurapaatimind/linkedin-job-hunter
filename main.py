@@ -1,15 +1,21 @@
 import time
 from config import CANDIDATE_PROFILE, SEARCH_KEYWORDS, SEARCH_LOCATION, MIN_MATCH_SCORE
-from extractor import fetch_job_listings, fetch_job_description
+from extractor import fetch_all_job_listings, fetch_job_description
 from db import init_db, job_exists, save_job
 from evaluator import evaluate_job
 from notifier import send_job_alert
 
+NUM_PAGES_TO_SCAN = 3  # Scans ~75 jobs per run
+
 def run():
     init_db()
-    print(f"Fetching listings for '{SEARCH_KEYWORDS}' in '{SEARCH_LOCATION}'...")
-    listings = fetch_job_listings(keywords=SEARCH_KEYWORDS, location=SEARCH_LOCATION)
-    print(f"Found {len(listings)} public listings.")
+    print(f"Searching for '{SEARCH_KEYWORDS}' in '{SEARCH_LOCATION}' across {NUM_PAGES_TO_SCAN} pages...")
+    listings = fetch_all_job_listings(
+        keywords=SEARCH_KEYWORDS,
+        location=SEARCH_LOCATION,
+        pages=NUM_PAGES_TO_SCAN
+    )
+    print(f"Total unique listings discovered: {len(listings)}")
 
     for job in listings:
         job_id = job["job_id"]
@@ -17,7 +23,7 @@ def run():
             continue
 
         print(f"Processing: {job['title']} at {job['company']}")
-        time.sleep(2)  # Polite crawl rate
+        time.sleep(2)  # Crawl pacing
         description = fetch_job_description(job_id)
         if not description:
             continue
@@ -40,7 +46,7 @@ def run():
         save_job(job_record)
 
         if score >= MIN_MATCH_SCORE:
-            print(f"-> Match found ({score}/100)! Dispatching notification.")
+            print(f"-> Match found ({score}/100)! Alerting via Telegram.")
             send_job_alert(job, eval_result)
         else:
             print(f"-> Score {score} below threshold ({MIN_MATCH_SCORE}). Stored as skipped.")
