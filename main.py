@@ -4,7 +4,8 @@ from extractor import fetch_all_job_listings, fetch_job_description
 from db import init_db, job_exists, save_job
 from evaluator import evaluate_job
 from notifier import send_job_alert
-from notion_sync import add_job_to_notion  # <--- Import Notion Sync
+from notion_sync import add_job_to_notion
+from sheets_sync import sync_job_to_sheet  # <--- Google Sheets integration
 
 NUM_PAGES_TO_SCAN = 3
 
@@ -47,9 +48,10 @@ def run():
         save_job(job_record)
 
         if score >= MIN_MATCH_SCORE:
-            print(f"-> Match found ({score}/100)! Dispatching Telegram & Notion.")
+            print(f"-> Match found ({score}/100)! Dispatching Telegram, Notion & Google Sheets.")
             send_job_alert(job, eval_result)
-            add_job_to_notion(job, eval_result)  # <--- Pushes directly to your board
+            add_job_to_notion(job, eval_result)
+            sync_job_to_sheet(job, eval_result)  # <--- Appends to Google Sheets tracker
         else:
             print(f"-> Score {score} below threshold ({MIN_MATCH_SCORE}). Stored as skipped.")
 
