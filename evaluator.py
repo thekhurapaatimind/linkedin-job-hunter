@@ -26,6 +26,7 @@ Respond ONLY with valid JSON following this schema:
   "verdict": "<STRONG_MATCH | MODERATE_MATCH | POOR_MATCH>",
   "matching_highlights": ["point 1", "point 2"],
   "gaps_or_risks": ["point 1"],
+  "rejection_reason": "<Concise 1-sentence explanation of why this role is not a fit, e.g. missing required tech stack, mismatched seniority, or unrelated domain. If it is a good fit, state 'N/A - Strong fit'>",
   "tailored_pitch_bullets": [
     "Draft 2 tailored accomplishment bullet points highlighting candidate fit for this role."
   ]

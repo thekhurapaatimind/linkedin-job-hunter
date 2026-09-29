@@ -30,8 +30,10 @@ def run():
         if not description:
             continue
 
+        # In main.py, inside the for job in listings loop:
         eval_result = evaluate_job(CANDIDATE_PROFILE, job["title"], job["company"], description)
         score = eval_result.get("score", 0)
+        rejection_reason = eval_result.get("rejection_reason", "N/A")
 
         job_record = {
             "job_id": job_id,
@@ -42,6 +44,7 @@ def run():
             "score": score,
             "verdict": eval_result.get("verdict", ""),
             "summary": "; ".join(eval_result.get("matching_highlights", [])),
+            "rejection_reason": rejection_reason,
             "tailored_bullets": "\n".join(eval_result.get("tailored_pitch_bullets", [])),
             "status": "ALERTED" if score >= MIN_MATCH_SCORE else "SKIPPED"
         }
@@ -51,9 +54,9 @@ def run():
             print(f"-> Match found ({score}/100)! Dispatching Telegram, Notion & Google Sheets.")
             send_job_alert(job, eval_result)
             add_job_to_notion(job, eval_result)
-            sync_job_to_sheet(job, eval_result)  # <--- Appends to Google Sheets tracker
+            sync_job_to_sheet(job, eval_result)
         else:
-            print(f"-> Score {score} below threshold ({MIN_MATCH_SCORE}). Stored as skipped.")
-
+            print(f"-> Score {score} below threshold ({MIN_MATCH_SCORE}). Reason: {rejection_reason}")
+            
 if __name__ == "__main__":
     run()
