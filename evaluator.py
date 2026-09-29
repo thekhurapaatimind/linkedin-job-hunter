@@ -41,7 +41,7 @@ def evaluate_job(candidate_profile: str, title: str, company: str, description: 
     )
 
     response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+        model="openai/gpt-oss-120b",
         messages=[{"role": "user", "content": prompt}],
         response_format={"type": "json_object"},
         temperature=0.2
