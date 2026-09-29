@@ -3,13 +3,27 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-OPENAI_API_KEY = os.getenv("GROQ_API_KEY")
+# --- Common Credentials ---
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY") or os.getenv("GROQ_API_KEY")
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 LINKEDIN_LI_AT_COOKIE = os.getenv("LINKEDIN_LI_AT_COOKIE", "")
 
-MIN_MATCH_SCORE = 72
+# --- Job Hunter (main.py) Configuration ---
+SEARCH_KEYWORDS = os.getenv(
+    "SEARCH_KEYWORDS",
+    "Java Backend Engineer Dropwizard Microservices Distributed Systems"
+)
+SEARCH_LOCATION = os.getenv("SEARCH_LOCATION", "Bengaluru, Karnataka, India")
+MIN_MATCH_SCORE = int(os.getenv("MIN_MATCH_SCORE", "72"))
 
+# Integrations for main.py
+NOTION_API_KEY = os.getenv("NOTION_API_KEY")
+NOTION_DATABASE_ID = os.getenv("NOTION_DATABASE_ID")
+GOOGLE_SHEET_ID = os.getenv("GOOGLE_SHEET_ID")
+GOOGLE_CREDS_JSON = os.getenv("GOOGLE_CREDS_JSON")
+
+# --- Candidate Profile Context (Used by post_main.py & main.py) ---
 CANDIDATE_NAME = "Aayushi Choubey"
 CANDIDATE_FIRST_NAME = "Aayushi"
 
