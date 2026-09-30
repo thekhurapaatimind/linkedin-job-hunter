@@ -6,17 +6,26 @@ def send_job_alert(job: dict, eval_result: dict):
         print("[Notifier] Telegram tokens missing. Skipping push alert.")
         return
 
-    bullets = "\n".join([f"• {b}" for b in eval_result.get("tailored_pitch_bullets", [])])
-    highlights = ", ".join(eval_result.get("matching_highlights", []))
+    raw_bullets = eval_result.get("tailored_pitch_bullets") or eval_result.get("tailored_bullets") or []
+    if isinstance(raw_bullets, list):
+        bullets = "\n".join([f"• {b.lstrip('• ')}" for b in raw_bullets if b])
+    else:
+        bullets = str(raw_bullets)
+
+    raw_highlights = eval_result.get("matching_highlights") or eval_result.get("match_highlights") or []
+    if isinstance(raw_highlights, list):
+        highlights = "\n".join([f"• {h.lstrip('• ')}" for h in raw_highlights if h])
+    else:
+        highlights = str(raw_highlights)
 
     message = (
-        f"🎯 *New High-Fit Role Found!* ({eval_result['score']}/100)\n\n"
-        f"🏢 *Company:* {job['company']}\n"
-        f"💼 *Role:* {job['title']}\n"
-        f"📍 *Location:* {job['location']}\n\n"
-        f"✨ *Key Alignment:* {highlights}\n\n"
+        f"🎯 *New High-Fit Role Found!* ({eval_result.get('score', 0)}/100)\n\n"
+        f"🏢 *Company:* {job.get('company', 'N/A')}\n"
+        f"💼 *Role:* {job.get('title', 'N/A')}\n"
+        f"📍 *Location:* {job.get('location', 'N/A')}\n\n"
+        f"✨ *Key Alignment:*\n{highlights}\n\n"
         f"📝 *Tailored Bullets for Resume/Intro:*\n{bullets}\n\n"
-        f"🔗 [Apply on LinkedIn]({job['apply_url']})"
+        f"🔗 [Apply on LinkedIn]({job.get('apply_url', '')})"
     )
 
     url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"

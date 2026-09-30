@@ -1,5 +1,6 @@
 import json
 import time
+from typing import Optional, Union, Dict
 from openai import OpenAI
 from config import OPENAI_API_KEY, CANDIDATE_PROFILE
 
@@ -8,60 +9,72 @@ client = OpenAI(
     base_url="https://api.groq.com/openai/v1"
 )
 
-# Use llama-3.3-70b-versatile or llama-3.1-8b-instant for fast, quota-generous evaluations
-PRIMARY_MODEL = "llama-3.3-70b-versatile"
-FALLBACK_MODEL = "llama-3.1-8b-instant"
+PRIMARY_MODEL = "openai/gpt-oss-120b"
+FALLBACK_MODEL = "openai/gpt-oss-20b"
 
-POST_EVAL_PROMPT = """
-You are a senior tech recruiter and executive career strategist for Tier-1 Product Companies and High-Paying Startups (targeting 30LPA+ fixed compensation).
+JOB_EVAL_PROMPT = """
+You are a senior tech recruiter and career strategist for Tier-1 Product Companies and High-Paying Startups (targeting 30LPA+ fixed compensation).
 
 Candidate Profile:
 {profile}
 
-Hiring Post:
-Author: {author}
-Content:
-{post_text}
+Job Opportunity Details:
+Title: {title}
+Company: {company}
+Description:
+{description}
 
 Evaluation Rules:
-1. Experience Matching:
-   - Candidate has ~2.3 YOE at Oracle Cloud Infrastructure (Tier-1 Distributed Systems) + IIT Indore pedigree.
-   - SDE-2 / SDE II / MTS roles asking for 2-5 years are a STRONG MATCH.
-   - Posts requiring 7-10+ years (Architect / Director / Staff) should be SCORED LOW (<50) and rejected.
-   - Service-company mass hiring (TCS, Infosys, Cognizant, Wipro) or sub-20LPA roles should be SCORED LOW (<50).
-   - High-bar product companies, fast-growing unicorns, and infra/distributed systems teams (Amazon, Uber, Swiggy, Zepto, PhonePe, InMobi, Cisco, etc.) should be SCORED HIGH (75-95) if Java/Distributed Systems match.
-2. Comment Rules:
-   - Punchy, professional, under 16 words.
-   - Mention relevant tech (Java 17, distributed systems, OCI).
-   - Example: "Hi {first_name}, strong background in Java 17 and distributed systems at OCI. Sent a DM!"
-3. DM Rules:
-   - Greet as "Hi {first_name}," (Use their real first name, NEVER use brackets like [Name]).
-   - Strictly 60-85 words.
-   - Immediately highlight: IIT Indore grad, OCI backend engineer working on high-scale control plane, zero-downtime Java REST APIs, and concurrency control.
-   - Mention "15-day notice period" as a key advantage for immediate joining.
-   - Polite call-to-action to review resume or hop on a brief call.
+1. Experience & Tier Calibration:
+   - Candidate has ~2.3 YOE as Member Technical Staff at Oracle Cloud Infrastructure (Distributed Systems / High-Scale Control Plane) with an IIT Indore B.Tech degree.
+   - Roles titled SDE-2, SDE II, Software Engineer 2, or MTS asking for 2-5 years are a STRONG MATCH (75-95).
+   - Reject or score low (<50) any roles requiring 6-10+ years (Principal, Staff, Architect, Engineering Director).
+   - Reject service IT mass-consultancies (TCS, Infosys, Cognizant, Wipro) or sub-20LPA positions.
+   - High-bar product teams, unicorns, and infra/distributed systems organizations (Amazon, Uber, Swiggy, Zepto, PhonePe, InMobi, Cisco, Rubrik, Stripe, etc.) matching Java, microservices, and concurrency should be SCORED HIGH (75-95).
+2. Matching Highlights:
+   - Provide 2-3 short, bullet points explaining candidate's direct technical alignment with the role.
+3. Tailored Pitch Bullets:
+   - Exactly 2 concise bullet points mapping candidate's OCI distributed systems / Java 17 / concurrency achievements directly to the role requirements.
 
-Respond ONLY with valid JSON:
+Respond strictly with valid JSON:
 {{
   "score": <integer 0-100>,
   "verdict": "<STRONG_MATCH | MODERATE_MATCH | POOR_MATCH>",
-  "detected_role": "<Role Title>",
-  "company_or_team": "<Identified Company/Team>",
-  "matching_highlights": ["point 1", "point 2"],
+  "detected_role": "{title}",
   "rejection_reason": "<1-sentence reason if score < 72, else 'N/A - Good fit'>",
-  "public_comment_draft": "<Punchy comment>",
-  "private_dm_draft": "<Tailored private DM>"
+  "matching_highlights": [
+    "Highlight 1: IIT Indore + OCI backend distributed control plane alignment",
+    "Highlight 2: Production Java 17 and microservices stack match"
+  ],
+  "tailored_pitch_bullets": [
+    "Engineered zero-downtime Java 17 REST APIs and state-machine asynchronous workflows for large-scale compute decommissioning at OCI.",
+    "Mitigated NUMA-aware instance placement race conditions, eliminating stale-capacity failures and retry storms during massive parallel provisioning."
+  ]
 }}
 """
 
-def evaluate_manager_post(candidate_profile: str, author: str, post_text: str) -> dict:
-    first_name = author.split()[0] if author and author != "Hiring Lead" else "there"
+def evaluate_job(
+    profile_or_job: Union[str, Dict],
+    title: Optional[str] = None,
+    company: Optional[str] = None,
+    description: Optional[str] = None
+) -> Optional[dict]:
+    if isinstance(profile_or_job, dict):
+        profile = CANDIDATE_PROFILE
+        title = profile_or_job.get("title", "Software Engineer")
+        company = profile_or_job.get("company", "Tech Company")
+        description = profile_or_job.get("description", "") or profile_or_job.get("snippet", "")
+    else:
+        profile = profile_or_job or CANDIDATE_PROFILE
+        title = title or "Software Engineer"
+        company = company or "Tech Company"
+        description = description or ""
 
-    prompt = POST_EVAL_PROMPT.format(
-        profile=candidate_profile,
-        author=author,
-        first_name=first_name,
-        post_text=post_text[:3000]
+    prompt = JOB_EVAL_PROMPT.format(
+        profile=profile,
+        title=title,
+        company=company,
+        description=description[:2400]
     )
 
     for model in [PRIMARY_MODEL, FALLBACK_MODEL]:
@@ -72,21 +85,24 @@ def evaluate_manager_post(candidate_profile: str, author: str, post_text: str) -
                 response_format={"type": "json_object"},
                 temperature=0.1
             )
-            return json.loads(response.choices[0].message.content)
+            data = json.loads(response.choices[0].message.content)
+
+            # Defensive fallback mapping to ensure downstream consumers never receive empty lists
+            if "match_highlights" in data and "matching_highlights" not in data:
+                data["matching_highlights"] = data["match_highlights"]
+            if "outreach_pitch" in data and "tailored_pitch_bullets" not in data:
+                data["tailored_pitch_bullets"] = [data["outreach_pitch"]]
+
+            return data
+
         except Exception as e:
-            if "429" in str(e) or "rate_limit" in str(e).lower():
-                print(f"[Evaluator] 429 on {model}, attempting next model/backoff...")
-                time.sleep(2)
+            err_msg = str(e).lower()
+            if "429" in err_msg or "rate_limit" in err_msg:
+                print(f"[JobEvaluator] 429 on {model}. Trying fallback...")
+                time.sleep(1.5)
                 continue
-            print(f"[Evaluator] Error: {e}")
+            print(f"[JobEvaluator] {model} error: {e}")
             break
 
-    # Graceful fallback if completely exhausted
-    return {
-        "score": 0,
-        "verdict": "ERROR",
-        "detected_role": "Backend Role",
-        "rejection_reason": "LLM Quota Throttled",
-        "public_comment_draft": "",
-        "private_dm_draft": ""
-    }
+    # Return None so main.py does not persist a false 0-score
+    return None
