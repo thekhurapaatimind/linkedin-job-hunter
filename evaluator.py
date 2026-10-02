@@ -13,7 +13,7 @@ PRIMARY_MODEL = "openai/gpt-oss-120b"
 FALLBACK_MODEL = "openai/gpt-oss-20b"
 
 JOB_EVAL_PROMPT = """
-You are a senior tech recruiter and career strategist for Tier-1 Product Companies and High-Paying Startups (targeting 30LPA+ fixed compensation).
+You are an elite technical recruiter and hiring strategist for Tier-1 Product Companies, MAANG, and High-Growth Tech Unicorns (targeting 35LPA-40LPA+ CTC).
 
 Candidate Profile:
 {profile}
@@ -24,31 +24,44 @@ Company: {company}
 Description:
 {description}
 
-Evaluation Rules:
-1. Experience & Tier Calibration:
-   - Candidate has ~2.3 YOE as Member Technical Staff at Oracle Cloud Infrastructure (Distributed Systems / High-Scale Control Plane) with an IIT Indore B.Tech degree.
-   - Roles titled SDE-2, SDE II, Software Engineer 2, or MTS asking for 2-5 years are a STRONG MATCH (75-95).
-   - Reject or score low (<50) any roles requiring 6-10+ years (Principal, Staff, Architect, Engineering Director).
-   - Reject service IT mass-consultancies (TCS, Infosys, Cognizant, Wipro) or sub-20LPA positions.
-   - High-bar product teams, unicorns, and infra/distributed systems organizations (Amazon, Uber, Swiggy, Zepto, PhonePe, InMobi, Cisco, Rubrik, Stripe, etc.) matching Java, microservices, and concurrency should be SCORED HIGH (75-95).
-2. Matching Highlights:
-   - Provide 2-3 short, bullet points explaining candidate's direct technical alignment with the role.
-3. Tailored Pitch Bullets:
-   - Exactly 2 concise bullet points mapping candidate's OCI distributed systems / Java 17 / concurrency achievements directly to the role requirements.
+Strict Evaluation Rules:
+
+1. HARD KNOCKOUT FILTERS (Immediate Score = 0-30, Verdict = "POOR_MATCH"):
+   - Years of Experience Mismatch: Reject immediately if the JD explicitly mandates >= 4, 5, 7, 8, or 10+ years of experience (e.g., Senior, Staff, Principal, Architect, Director). Target sweet spot is 1-4 years (SDE-2 / SWE II / L4).
+   - Service-Based / Staffing Consultancies: Reject IT outsourcing and services firms (e.g., TCS, Infosys, Wipro, Cognizant, Capgemini, Accenture, LTIMindtree, HCL, Tech Mahindra, Hexaware, Persistent, etc.) or contract agencies.
+   - Frontend / Full-Stack Gate: Reject if the role mandates >= 2 years of frontend UI development (React, Angular, Vue, WebGL) as a core gate. The candidate is strictly a core Backend & Distributed Systems engineer.
+   - Low Compensation / Non-Core: Reject QA/SDET, IT support, DevOps-only without development, or roles with fixed base under 25 LPA.
+
+2. POSITIVE SCORING BANDS (75 - 100):
+   - TOP TARGETS (Score 88-98, Verdict = "STRONG_MATCH"):
+     * Tier-1 Product MNCs (Google, LinkedIn, Uber, Microsoft, Amazon, Stripe, Atlassian, Rubrik, Databricks).
+     * High-Concurrency Streaming / FinTech / Tier-1 Unicorns (JioHotstar, Swiggy, Zepto, PhonePe, Razorpay, Flipkart, InMobi).
+     * Core fit: Java 17, Spring Boot, Dropwizard, Distributed Systems, High Concurrency, Multithreading, Asynchronous Workflows, Cloud Control Planes, Microservices.
+   - INTERVIEW PRACTICE TARGETS (Score 75-85, Verdict = "MODERATE_MATCH"):
+     * Mid-tier product firms or profitable scale-ups (e.g., ixigo, Bajaj Broking, CarePredict) that test heavy DSA, concurrency, and LLD system design, even if total compensation is below 35 LPA.
+
+3. REQUIRED JSON OUTPUT:
+   - "verdict": Must be strictly one of "STRONG_MATCH", "MODERATE_MATCH", or "POOR_MATCH".
+   - "target_category": Must be one of "TIER_1_APPLY", "INTERVIEW_PRACTICE", or "REJECT".
+   - "matching_highlights": 2-3 specific technical matches between the JD and candidate's OCI / IIT background.
+   - "tailored_pitch_bullets": Exactly 2 high-impact, quantifiable bullet points mapping candidate's concurrency, Java, or control plane achievements to this specific role.
 
 Respond strictly with valid JSON:
 {{
-  "score": <integer 0-100>,
-  "verdict": "<STRONG_MATCH | MODERATE_MATCH | POOR_MATCH>",
+  "score": ,
+  "verdict": "",
+  "target_category": "",
   "detected_role": "{title}",
-  "rejection_reason": "<1-sentence reason if score < 72, else 'N/A - Good fit'>",
+  "rejection_reason": "",
+  "experience_fit": "",
+  "tech_stack_fit": "",
   "matching_highlights": [
-    "Highlight 1: IIT Indore + OCI backend distributed control plane alignment",
-    "Highlight 2: Production Java 17 and microservices stack match"
+    "Highlight 1: Alignment with distributed systems, concurrency, or cloud infrastructure",
+    "Highlight 2: Match with Java 17, Spring Boot, microservices, or database requirements"
   ],
   "tailored_pitch_bullets": [
-    "Engineered zero-downtime Java 17 REST APIs and state-machine asynchronous workflows for large-scale compute decommissioning at OCI.",
-    "Mitigated NUMA-aware instance placement race conditions, eliminating stale-capacity failures and retry storms during massive parallel provisioning."
+    "Bullet 1: Relevant quantified impact from OCI control plane / asynchronous workflows.",
+    "Bullet 2: Relevant quantified impact from concurrency / race condition / reliability work."
   ]
 }}
 """

@@ -12,10 +12,10 @@ LINKEDIN_LI_AT_COOKIE = os.getenv("LINKEDIN_LI_AT_COOKIE", "")
 # --- Job Hunter (main.py) Configuration ---
 SEARCH_KEYWORDS = os.getenv(
     "SEARCH_KEYWORDS",
-    "Java Backend Engineer Dropwizard Microservices Distributed Systems"
+    '("SDE 2" OR "SDE II" OR "Software Engineer II" OR "Backend Engineer") AND (Java OR "Spring Boot") AND ("Distributed Systems" OR Microservices) NOT (Senior OR "Sr." OR Lead OR Principal OR Architect OR Director OR Manager)'
 )
 SEARCH_LOCATION = os.getenv("SEARCH_LOCATION", "Bengaluru, Karnataka, India")
-MIN_MATCH_SCORE = int(os.getenv("MIN_MATCH_SCORE", "72"))
+MIN_MATCH_SCORE = int(os.getenv("MIN_MATCH_SCORE", "78"))  # Bumped from 72 to eliminate borderline roles
 
 # Integrations for main.py
 NOTION_API_KEY = os.getenv("NOTION_API_KEY")
@@ -29,18 +29,19 @@ CANDIDATE_FIRST_NAME = "Aayushi"
 
 CANDIDATE_PROFILE = """
 Candidate: Aayushi Choubey
-Education: B.Tech in Electrical Engineering, Indian Institute of Technology (IIT) Indore (2020 - 2024).
-Current Role: Member Technical Staff (Backend Software Engineer) at Oracle Cloud Infrastructure (OCI) in Bengaluru (July 2024 - Present, plus 3-month Software Intern at Oracle in 2023). Total Experience: ~2 Years 3 Months.
-Notice Period: 15 Days or less (Immediate / Short Notice).
-Target Compensation: 30 LPA Fixed and above (Tier-1 Product / High-Scale Startups / SDE-2).
+Education: B.Tech in Electrical Engineering, Indian Institute of Technology (IIT) Indore (Graduation: 2024)[cite: 7].
+Current Role: Member of Technical Staff (Backend Software Engineer) at Oracle Cloud Infrastructure (OCI) in Bengaluru (July 2024 – Present; 3-month Software Intern at Oracle in 2023)[cite: 7].
+Total Full-Time Professional Experience: ~2 Years 3 Months (Strict Level: SDE-2 / L4 / Mid-Level).
+Notice Period: Immediate to 15 Days[cite: 1, 2].
+Target Compensation: ₹35L–₹40L+ CTC (Tier-1 Product Companies, High-Scale Tech Unicorns, Global MNCs)[cite: 1].
 
 Core Technical Stack:
-- Languages & Frameworks: Java 17, Dropwizard 3, Spring Boot 3, Python 3.13, Golang, RESTful APIs, Google Guice.
-- Distributed Systems & Cloud: High-scale distributed control plane, asynchronous workflows, state-machine driven automation, microservices, Oracle Kiev (Distributed KV store), Terraform (HCL), Docker, CI/CD, DevSecOps.
+- Languages & Frameworks: Java 17, Spring Boot 3, Dropwizard, Python, Golang, RESTful APIs, Google Guice, JAX-RS[cite: 1, 7].
+- Distributed Systems & Cloud: High-scale distributed control plane, asynchronous workflows, state machines, microservices, Oracle Kiev (Distributed KV store), MySQL, MongoDB, Terraform (IaC), Docker, CI/CD[cite: 1, 7].
 - Key Achievements:
-  * Control Plane Lifecycle: Designed zero-downtime Java 17 REST APIs and state-machine asynchronous workflows for large-scale compute instance decommissioning and safe live migrations.
-  * Concurrency & Race Condition Elimination: Engineered relationship-aware deletion safeguards and mitigated a recurring thundering-herd race condition in NUMA-aware instance placement, eliminating stale-capacity failures and retry storms during massive parallel provisioning.
-  * Infrastructure Reliability: Debugged authentication circuit-breaker failures across 7 region builds, reducing 4 hours of launch delay per incident. Automated host provisioning across hundreds of backend hosts with Terraform.
-  * Security: Remediated vulnerable Maven/Artifactory configurations across 5 partner infrastructure teams, ensuring automated dependency patching and zero-downtime certificate rotation.
-  * Projects: GreenCompute — Carbon-aware batch workload optimizer using spot vs. standard VM pricing and grid carbon intensity metrics.
+  * Control Plane & Workflows: Designed REST APIs and asynchronous state-machine workflows for zero-downtime instance decommissioning and safe live migrations[cite: 7].
+  * Concurrency & Race Conditions: Mitigated thundering-herd race conditions in NUMA-aware instance placement during massive parallel provisioning, eliminating stale-capacity failures and retry storms[cite: 7].
+  * Infrastructure Reliability: Debugged authentication circuit-breaker failures across 7+ regions, cutting 4 hours of delay per incident[cite: 7].
+  * Supply-Chain Security: Remediated vulnerable Maven/Artifactory configurations across 5+ partner teams, managing certificate rotation without build disruptions[cite: 7].
+  * Projects: GreenCompute — Carbon-aware cloud batch optimizer using Gemini 2.5 Flash, Cloud Workflows, and BigQuery[cite: 7].
 """
