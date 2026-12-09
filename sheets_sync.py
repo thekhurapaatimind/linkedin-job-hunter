@@ -1,89 +1,127 @@
-import os
 import json
+import os
 from datetime import datetime
-import gspread
-from oauth2client.service_account import ServiceAccountCredentials
+
 from config import GOOGLE_SHEET_ID, GOOGLE_CREDS_JSON
 
 CREDS_FILE = "google_creds.json"
+POSTS_TAB = "Hiring Manager Posts"
+SCOPES = ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"]
 
-def get_sheet():
-    if not GOOGLE_SHEET_ID:
-        return None
+# Opening the spreadsheet is the slow part (auth + metadata calls), so do it once per run,
+# not once per matched job as the old code did.
+_cache = {"book": None, "tried": False, "urls": {}}
 
-    scope = [
-        "https://spreadsheets.google.com/feeds",
-        "https://www.googleapis.com/auth/drive"
-    ]
 
-    # Priority 1: Check environment variable (GitHub Actions / .env string)
+def _client():
+    import gspread
     if GOOGLE_CREDS_JSON:
-        try:
-            # Check if GOOGLE_CREDS_JSON is an existing file path first
-            if os.path.exists(GOOGLE_CREDS_JSON):
-                creds = ServiceAccountCredentials.from_json_keyfile_name(GOOGLE_CREDS_JSON, scope)
-            else:
-                creds_dict = json.loads(GOOGLE_CREDS_JSON)
-                creds = ServiceAccountCredentials.from_json_keyfile_dict(creds_dict, scope)
-            client = gspread.authorize(creds)
-            return client.open_by_key(GOOGLE_SHEET_ID).sheet1
-        except Exception as e:
-            print(f"[Sheets] Error loading credentials from env: {e}")
-
-    # Priority 2: Check local file (Local runs)
+        if os.path.exists(GOOGLE_CREDS_JSON):
+            return gspread.service_account(filename=GOOGLE_CREDS_JSON, scopes=SCOPES)
+        return gspread.service_account_from_dict(json.loads(GOOGLE_CREDS_JSON), scopes=SCOPES)
     if os.path.exists(CREDS_FILE):
-        try:
-            creds = ServiceAccountCredentials.from_json_keyfile_name(CREDS_FILE, scope)
-            client = gspread.authorize(creds)
-            return client.open_by_key(GOOGLE_SHEET_ID).sheet1
-        except Exception as e:
-            print(f"[Sheets] Error loading credentials from file: {e}")
-
+        return gspread.service_account(filename=CREDS_FILE, scopes=SCOPES)
     return None
 
+
+def get_book():
+    if not GOOGLE_SHEET_ID:
+        return None
+    if _cache["tried"]:
+        return _cache["book"]
+    _cache["tried"] = True
+    try:
+        client = _client()
+        _cache["book"] = client.open_by_key(GOOGLE_SHEET_ID) if client else None
+    except Exception as exc:
+        print(f"[Sheets] Could not open spreadsheet: {exc}")
+    return _cache["book"]
+
+
+def get_sheet():
+    book = get_book()
+    return book.sheet1 if book else None
+
+
+def _worksheet(name: str):
+    book = get_book()
+    if not book:
+        return None
+    try:
+        return book.worksheet(name)
+    except Exception:
+        try:
+            return book.add_worksheet(title=name, rows=1000, cols=12)
+        except Exception as exc:
+            print(f"[Sheets] Could not open or create tab '{name}': {exc}")
+            return None
+
+
+def _known(sheet, col: int) -> set:
+    key = (sheet.id, col)
+    if key not in _cache["urls"]:
+        try:
+            _cache["urls"][key] = set(sheet.col_values(col))
+        except Exception as exc:
+            print(f"[Sheets] Could not read existing values ({exc}); duplicates are possible this run.")
+            _cache["urls"][key] = set()
+    return _cache["urls"][key]
+
+
+def _bullets(items) -> str:
+    if isinstance(items, str):
+        return items
+    return "\n".join(f"• {str(b).lstrip('• ')}" for b in (items or []) if b)
+
+
 def sync_job_to_sheet(job: dict, eval_result: dict):
-    """Appends high-fit job details to the Google Sheets tracker."""
+    """Appends one high-fit job (Sheet1 columns: Date, Company, Title, Score, Verdict, Status,
+    Location, Apply URL, Bullets, Notes, Rejection reason)."""
     sheet = get_sheet()
     if not sheet:
-        print("[Sheets] Credentials or SPREADSHEET_ID missing. Skipping Google Sheets sync.")
+        print("[Sheets] Credentials or GOOGLE_SHEET_ID missing. Skipping Google Sheets sync.")
         return
 
-    score = eval_result.get("score", 0)
-    verdict = eval_result.get("verdict", "")
-
-    raw_bullets = eval_result.get("tailored_pitch_bullets") or eval_result.get("tailored_bullets") or []
-    if isinstance(raw_bullets, list):
-        bullets = "\n".join([f"• {b.lstrip('• ')}" for b in raw_bullets if b])
-    else:
-        bullets = str(raw_bullets)
-
-    today = datetime.now().strftime("%Y-%m-%d")
-
-    # Column H contains the apply_url; check for duplicates
-    try:
-        existing_urls = sheet.col_values(8)
-        if job.get("apply_url") in existing_urls:
-            print(f"[Sheets] Listing already exists in sheet: {job.get('title')}")
-            return
-    except Exception as e:
-        print(f"[Sheets] Warning: Could not verify existing URLs ({e}). Continuing append.")
+    url = job.get("apply_url", "")
+    seen = _known(sheet, 8)
+    if url and url in seen:
+        print(f"[Sheets] Already in sheet: {job.get('title')}")
+        return
 
     row = [
-        today,
-        job.get("company", ""),
-        job.get("title", ""),
-        score,
-        verdict,
-        "New Match",
-        job.get("location", ""),
-        job.get("apply_url", ""),
-        bullets,
-        "",
-        eval_result.get("rejection_reason", "")
+        datetime.now().strftime("%Y-%m-%d"), job.get("company", ""), job.get("title", ""),
+        eval_result.get("score", 0), eval_result.get("verdict", ""), "New Match",
+        job.get("location", ""), url,
+        _bullets(eval_result.get("tailored_pitch_bullets") or eval_result.get("tailored_bullets")),
+        "", eval_result.get("rejection_reason", ""),
     ]
-
     try:
         sheet.append_row(row, value_input_option="USER_ENTERED")
-        print(f"[Sheets] Appended row for: {job.get('title')} @ {job.get('company')}")
-    except Exception as e:
-        print(f"[Sheets] Failed to append row: {e}")
+        seen.add(url)
+        print(f"[Sheets] Appended: {job.get('title')} @ {job.get('company')}")
+    except Exception as exc:
+        print(f"[Sheets] Failed to append row: {exc}")
+
+
+def sync_post_to_sheet(post: dict, eval_result: dict):
+    """Appends a hiring-manager post lead to the 'Hiring Manager Posts' tab."""
+    sheet = _worksheet(POSTS_TAB)
+    if not sheet:
+        return
+    if sheet.row_count and not sheet.acell("A1").value:
+        sheet.append_row(["Date", "Author", "Role", "Score", "Contact", "Post URL", "Comment draft", "DM draft"])
+    url = post.get("post_url", "")
+    seen = _known(sheet, 6)
+    if url and url in seen:
+        return
+    row = [
+        datetime.now().strftime("%Y-%m-%d"), post.get("author", ""),
+        eval_result.get("detected_role", ""), eval_result.get("score", 0),
+        post.get("extracted_contact", ""), url,
+        eval_result.get("public_comment_draft", ""), eval_result.get("private_dm_draft", ""),
+    ]
+    try:
+        sheet.append_row(row, value_input_option="USER_ENTERED")
+        seen.add(url)
+    except Exception as exc:
+        print(f"[Sheets] Failed to append post row: {exc}")

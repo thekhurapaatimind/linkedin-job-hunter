@@ -4,7 +4,7 @@ from notifier import send_job_alert
 
 print("1. Testing LLM connection...")
 sample_eval = evaluate_job(
-    candidate_profile="Python Backend Engineer with 2 years experience in FastAPI, PostgreSQL, Redis.",
+    profile_or_job="Python Backend Engineer with 2 years experience in FastAPI, PostgreSQL, Redis.",
     title="Junior Python Engineer",
     company="Acme Corp",
     description="Looking for a Python developer proficient in building REST APIs and writing SQL."

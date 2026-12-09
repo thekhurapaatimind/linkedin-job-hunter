@@ -1,85 +1,129 @@
+import os
+import sys
 import time
-from playwright.sync_api import sync_playwright
+
 from config import CANDIDATE_PROFILE, MIN_MATCH_SCORE, LINKEDIN_LI_AT_COOKIE
-from post_extractor import search_hiring_posts, fetch_single_post, MANAGER_POST_QUERIES
-from post_evaluator import evaluate_manager_post
-from post_notifier import send_post_lead_alert
 from db import init_post_db, post_exists, save_manager_post
+from llm import LLMError, RateLimited
+from post_evaluator import evaluate_manager_post, looks_like_hiring_post
+from post_extractor import MANAGER_POST_QUERIES
+from post_notifier import send_post_lead_alert
+import post_search_web as web
 
-def run_post_pipeline():
-    init_post_db()
-    print("=== Starting Hiring Manager Post Lead Hunter ===")
+# auto: search API if a key is set, else the browser; web / browser / both force one.
+POST_SOURCE = os.getenv("POST_SOURCE", "auto").lower()
 
-    total_scanned = 0
-    total_alerted = 0
 
+def _candidates_from_web():
+    for query in MANAGER_POST_QUERIES:
+        for url in web.search_post_urls(query, limit=8):
+            post = web.fetch_post(url)
+            if post:
+                yield post
+            time.sleep(1.5)
+
+
+def _candidates_from_browser():
+    from playwright.sync_api import sync_playwright
+    from post_extractor import search_hiring_posts, fetch_single_post, session_is_valid
+    if not LINKEDIN_LI_AT_COOKIE:
+        print("[Posts] LINKEDIN_LI_AT_COOKIE is not set, so the browser source is skipped.")
+        return
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         ctx = browser.new_context(
             user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-            locale="en-US",
-            viewport={"width": 1280, "height": 900},
-            permissions=["clipboard-read", "clipboard-write"]
-        )
-
-        if LINKEDIN_LI_AT_COOKIE:
-            clean_cookie = LINKEDIN_LI_AT_COOKIE.strip('"').strip("'")
-            # Set single canonical cookie on root domain
-            ctx.add_cookies([{
-                "name": "li_at",
-                "value": clean_cookie,
-                "domain": ".linkedin.com",
-                "path": "/"
-            }])
-
+            locale="en-US", viewport={"width": 1280, "height": 900},
+            permissions=["clipboard-read", "clipboard-write"])
+        value = LINKEDIN_LI_AT_COOKIE.strip().strip('"').strip("'")
+        ctx.add_cookies([{"name": "li_at", "value": value, "domain": domain, "path": "/", "secure": True}
+                         for domain in (".linkedin.com", ".www.linkedin.com")])
         page = ctx.new_page()
+        if not session_is_valid(page):
+            browser.close()
+            # Fail loudly: previously this printed a warning per query and still exited green.
+            raise SystemExit("[Posts] li_at cookie is expired or rejected. Refresh LINKEDIN_LI_AT_COOKIE "
+                             "or set BRAVE_API_KEY / SERPER_API_KEY to use the login-free source.")
+        try:
+            for query in MANAGER_POST_QUERIES:
+                for url in search_hiring_posts(query, page, max_posts=4):
+                    post = fetch_single_post(url, page)
+                    if post:
+                        yield post
+                    time.sleep(1.5)
+                time.sleep(3)
+        finally:
+            browser.close()
 
-        for query in MANAGER_POST_QUERIES:
-            post_urls = search_hiring_posts(query, page, max_posts=4)
 
-            for url in post_urls:
-                post = fetch_single_post(url, page)
-                if not post:
-                    continue
+def _sources():
+    use_web = POST_SOURCE in ("web", "both") or (POST_SOURCE == "auto" and web.enabled())
+    use_browser = POST_SOURCE in ("browser", "both") or (POST_SOURCE == "auto" and not web.enabled())
+    if use_web:
+        if web.enabled():
+            yield _candidates_from_web()
+        else:
+            print("[Posts] POST_SOURCE needs BRAVE_API_KEY or SERPER_API_KEY for the web source.")
+    if use_browser:
+        yield _candidates_from_browser()
 
-                post_id = post["post_id"]
-                if post_exists(post_id):
-                    print(f"[Skip] Already in DB: {post['author']} ({post_id})")
-                    continue
 
-                total_scanned += 1
-                print(f"\nEvaluating post by: {post['author']}")
-                eval_result = evaluate_manager_post(CANDIDATE_PROFILE, post["author"], post["post_text"])
-                score = eval_result.get("score", 0)
+def run_post_pipeline():
+    init_post_db()
+    print(f"=== Hiring Manager Post Hunter (source={POST_SOURCE}) ===")
+    scanned = alerted = 0
+    seen_ids = set()
+    throttled = False
 
-                record = {
-                    "post_id": post["post_id"],
-                    "author": post["author"],
-                    "post_url": post["post_url"],
-                    "detected_role": eval_result.get("detected_role", "Backend Role"),
-                    "score": score,
-                    "verdict": eval_result.get("verdict", ""),
-                    "extracted_contact": post.get("extracted_contact", ""),
-                    "comment_draft": eval_result.get("public_comment_draft", ""),
-                    "dm_draft": eval_result.get("private_dm_draft", ""),
-                    "status": "ALERTED" if score >= MIN_MATCH_SCORE else "SKIPPED"
-                }
-                save_manager_post(record)
+    for source in _sources():
+        for post in source:
+            pid = post["post_id"]
+            if pid in seen_ids or post_exists(pid):
+                continue
+            seen_ids.add(pid)
+            if not looks_like_hiring_post(post["post_text"]):
+                save_manager_post(_record(post, {"score": 0, "verdict": "POOR_MATCH"}, "SKIPPED"))
+                continue
+            scanned += 1
+            try:
+                result = evaluate_manager_post(CANDIDATE_PROFILE, post["author"], post["post_text"])
+            except RateLimited:
+                print("[Posts] LLM rate limit. Stopping; unsaved posts are retried next run.")
+                throttled = True
+                break
+            except LLMError as exc:
+                print(f"[Posts] LLM failure for {pid}, continuing: {exc}")
+                continue
+            except Exception as exc:  # one bad post must not kill the run
+                print(f"[Posts] Unexpected error for {pid}: {exc}")
+                continue
 
-                if score >= MIN_MATCH_SCORE:
-                    print(f"-> Alert match found ({score}/100)! Dispatching to Telegram.")
-                    send_post_lead_alert(post, eval_result)
-                    total_alerted += 1
-                else:
-                    print(f"-> Skipped (Score: {score}). Reason: {eval_result.get('rejection_reason', 'N/A')}")
+            score = int(result.get("score", 0))
+            if score >= MIN_MATCH_SCORE:
+                delivered = send_post_lead_alert(post, result)
+                try:
+                    from sheets_sync import sync_post_to_sheet
+                    sync_post_to_sheet(post, result)
+                except Exception as exc:
+                    print(f"[Posts] Sheet sync failed: {exc}")
+                alerted += int(delivered)
+                save_manager_post(_record(post, result, "ALERTED" if delivered else "RETRY_ALERT"))
+                print(f"-> Lead {score}/100 from {post['author']}")
+            else:
+                save_manager_post(_record(post, result, "SKIPPED"))
+        if throttled:
+            break
 
-                time.sleep(1.5)
+    print(f"=== Done. Evaluated {scanned} posts, alerted {alerted}. ===")
 
-            time.sleep(3)
 
-        browser.close()
+def _record(post, result, status):
+    return {"post_id": post["post_id"], "author": post["author"], "post_url": post["post_url"],
+            "detected_role": result.get("detected_role", ""), "score": int(result.get("score", 0)),
+            "verdict": result.get("verdict", ""), "extracted_contact": post.get("extracted_contact", ""),
+            "comment_draft": result.get("public_comment_draft", ""), "dm_draft": result.get("private_dm_draft", ""),
+            "status": status}
 
-    print(f"\n=== Completed. Evaluated {total_scanned} posts, alerted {total_alerted} leads. ===")
 
 if __name__ == "__main__":
-    run_post_pipeline()
+    sys.exit(run_post_pipeline())

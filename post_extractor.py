@@ -28,6 +28,27 @@ MANAGER_POST_QUERIES = [
     'hiring "distributed systems" Java Bangalore'
 ]
 
+def extract_post_id(url: str) -> str:
+    """Stable id from the activity / share / ugcPost number. The old code took the last '-' chunk of the URL,
+    which for /posts/<name>_<slug>-<id>-<4 char suffix> is the random suffix, so different posts collided."""
+    m = re.search(r"(?:activity[:-]|share[:-]|ugcPost[:-])(\d{10,})", url)
+    if m:
+        return m.group(1)
+    import hashlib
+    return "u" + hashlib.sha1(url.split("?")[0].encode()).hexdigest()[:16]
+
+
+def session_is_valid(page) -> bool:
+    """One cheap check before crawling: an expired li_at cookie bounces to the authwall."""
+    try:
+        page.goto("https://www.linkedin.com/feed/", wait_until="domcontentloaded", timeout=30000)
+        page.wait_for_timeout(2000)
+        return not any(w in page.url for w in ("login", "checkpoint", "authwall", "signup"))
+    except Exception as exc:
+        print(f"[PostCrawler] Session check failed: {exc}")
+        return False
+
+
 def unwrap_safety_url(raw_url: str) -> str:
     """Decodes LinkedIn redirect wrappers to reveal original links."""
     if "safety/go" in raw_url:
@@ -230,7 +251,7 @@ def fetch_single_post(url: str, page) -> Optional[Dict]:
 
         contact = emails[0] if emails else (valid_body_urls[0] if valid_body_urls else final_url)
 
-        post_id = final_url.rstrip("/").split("-")[-2] if "share-" in final_url else final_url.rstrip("/").split("-")[-1]
+        post_id = extract_post_id(final_url)
 
         if not post_text:
             return None

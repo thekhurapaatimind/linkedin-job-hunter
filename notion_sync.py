@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from notion_client import Client
 from config import NOTION_API_KEY, NOTION_DATABASE_ID
 
@@ -12,8 +12,11 @@ def add_job_to_notion(job: dict, eval_result: dict):
 
     score = eval_result.get("score", 0)
     verdict = eval_result.get("verdict", "MODERATE_MATCH")
-    highlights = "\n".join([f"• {h}" for h in eval_result.get("matching_highlights", [])])
-    bullets = "\n".join([f"• {b}" for b in eval_result.get("tailored_pitch_bullets", [])])
+    highlights = "\n".join(f"• {h}" for h in (eval_result.get("matching_highlights") or []))
+    bullets = "\n".join(f"• {b}" for b in (eval_result.get("tailored_pitch_bullets") or []))
+    score = int(score)
+    if verdict not in ("STRONG_MATCH", "MODERATE_MATCH", "POOR_MATCH"):
+        verdict = "MODERATE_MATCH"
 
     title_text = f"{job['title']} @ {job['company']}"
 
@@ -37,13 +40,13 @@ def add_job_to_notion(job: dict, eval_result: dict):
             "status": {"name": "New Match"}
         },
         "Apply URL": {
-            "url": job.get("apply_url")
+            "url": job.get("apply_url") or None
         },
         "Job ID": {
             "rich_text": [{"text": {"content": str(job.get("job_id", ""))}}]
         },
         "Date Discovered": {
-            "date": {"start": datetime.utcnow().strftime("%Y-%m-%d")}
+            "date": {"start": datetime.now(timezone.utc).strftime("%Y-%m-%d")}
         },
         "Matching Highlights": {
             "rich_text": [{"text": {"content": highlights[:2000]}}]
