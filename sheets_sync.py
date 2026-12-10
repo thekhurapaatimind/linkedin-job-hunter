@@ -103,22 +103,36 @@ def sync_job_to_sheet(job: dict, eval_result: dict):
         print(f"[Sheets] Failed to append row: {exc}")
 
 
+POST_HEADERS = ["Date Discovered", "Author Name", "Company", "Target Role", "Match Score", "Verdict",
+                "Status", "Post URL", "Highlights / Excerpt", "Contact", "Comment draft", "DM draft"]
+POST_URL_COL = 8
+
+
 def sync_post_to_sheet(post: dict, eval_result: dict):
-    """Appends a hiring-manager post lead to the 'Hiring Manager Posts' tab."""
+    """Appends a hiring-manager post lead to the 'Hiring Manager Posts' tab (existing 9-column layout + 3 extras)."""
     sheet = _worksheet(POSTS_TAB)
     if not sheet:
         return
-    if sheet.row_count and not sheet.acell("A1").value:
-        sheet.append_row(["Date", "Author", "Role", "Score", "Contact", "Post URL", "Comment draft", "DM draft"])
+    try:
+        if not sheet.acell("A1").value:
+            sheet.append_row(POST_HEADERS)
+        elif not sheet.acell("J1").value:
+            sheet.update(range_name="J1:L1", values=[POST_HEADERS[9:]])
+    except Exception as exc:
+        print(f"[Sheets] Could not check posts header: {exc}")
     url = post.get("post_url", "")
-    seen = _known(sheet, 6)
+    seen = _known(sheet, POST_URL_COL)
     if url and url in seen:
         return
+    highlights = eval_result.get("matching_highlights") or []
+    if isinstance(highlights, list):
+        highlights = "\n".join(f"\u2022 {h}" for h in highlights)
     row = [
         datetime.now().strftime("%Y-%m-%d"), post.get("author", ""),
-        eval_result.get("detected_role", ""), eval_result.get("score", 0),
-        post.get("extracted_contact", ""), url,
-        eval_result.get("public_comment_draft", ""), eval_result.get("private_dm_draft", ""),
+        eval_result.get("company_or_team", ""), eval_result.get("detected_role", ""),
+        eval_result.get("score", 0), eval_result.get("verdict", ""), "New Lead", url, highlights,
+        post.get("extracted_contact", ""), eval_result.get("public_comment_draft", ""),
+        eval_result.get("private_dm_draft", ""),
     ]
     try:
         sheet.append_row(row, value_input_option="USER_ENTERED")
