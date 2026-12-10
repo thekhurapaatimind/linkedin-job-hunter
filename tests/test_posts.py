@@ -40,3 +40,18 @@ def test_search_filters_non_post_urls(monkeypatch):
                                         {"url": "https://example.com"}]}}
     monkeypatch.setattr(web.requests, "get", lambda *a, **k: R())
     assert web.search_post_urls("q") == ["https://www.linkedin.com/posts/a_b-activity-7141234567890123456-X"]
+
+
+def test_web_search_counts_failures(monkeypatch):
+    import post_search_web as web
+
+    monkeypatch.setattr(web, "BRAVE_API_KEY", "")
+    monkeypatch.setattr(web, "SERPER_API_KEY", "k")
+
+    def boom(*a, **k):
+        raise RuntimeError("quota")
+
+    monkeypatch.setattr(web.requests, "post", boom)
+    web.STATS.update(queries=0, errors=0)
+    assert web.search_post_urls("hiring java") == []
+    assert web.STATS == {"queries": 1, "errors": 1}
