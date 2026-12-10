@@ -1,93 +1,121 @@
 import time
-from config import CANDIDATE_PROFILE, SEARCH_KEYWORDS, SEARCH_LOCATION, MIN_MATCH_SCORE
-from extractor import fetch_all_job_listings, fetch_job_description
-from db import init_db, job_exists, save_job
-from evaluator import evaluate_job
+
+from config import (
+    CANDIDATE_PROFILE, SEARCH_QUERIES, SEARCH_LOCATION, MIN_MATCH_SCORE,
+    PAGES_PER_QUERY, MAX_ATTEMPTS,
+)
+from db import init_db, save_job, should_process, record_failure
+from evaluator import evaluate_job, RateLimited, LLMError
+from extractor import fetch_all_job_listings, fetch_job_detail
+from filters import fast_reject
 from notifier import send_job_alert
 from notion_sync import add_job_to_notion
 from sheets_sync import sync_job_to_sheet
 
-NUM_PAGES_TO_SCAN = 3
+DETAIL_DELAY_SECONDS = 1.5
+
+
+def _join(items, sep):
+    return sep.join(items) if isinstance(items, list) else str(items or "")
+
+
+def _record(job: dict, result: dict, status: str) -> dict:
+    return {
+        "job_id": job["job_id"],
+        "title": job["title"],
+        "company": job["company"],
+        "location": job.get("location", ""),
+        "apply_url": job.get("apply_url", ""),
+        "posted_at": job.get("posted_at", ""),
+        "score": int(result.get("score", 0)),
+        "verdict": result.get("verdict", ""),
+        "summary": _join(result.get("matching_highlights", []), "; "),
+        "rejection_reason": result.get("rejection_reason", "N/A"),
+        "tailored_bullets": _join(result.get("tailored_pitch_bullets", []), "\n"),
+        "status": status,
+    }
+
+
+def _deliver(job: dict, result: dict) -> bool:
+    """Telegram is the delivery that matters; Notion and Sheets are best effort."""
+    delivered = send_job_alert(job, result)
+    for sink in (add_job_to_notion, sync_job_to_sheet):
+        try:
+            sink(job, result)
+        except Exception as exc:
+            print(f"-> [{sink.__name__}] failed: {exc}")
+    return delivered
+
 
 def run():
     init_db()
-    print(f"Searching for '{SEARCH_KEYWORDS}' in '{SEARCH_LOCATION}' across {NUM_PAGES_TO_SCAN} pages...")
-    listings = fetch_all_job_listings(
-        keywords=SEARCH_KEYWORDS,
-        location=SEARCH_LOCATION,
-        pages=NUM_PAGES_TO_SCAN
-    )
-    total_found = len(listings)
-    print(f"Total unique listings discovered: {total_found}")
+    stats = {"found": 0, "known": 0, "prefiltered": 0, "closed": 0, "evaluated": 0,
+             "alerted": 0, "failed": 0}
 
-    duplicates_count = 0
-    evaluated_count = 0
-    alerted_count = 0
+    seen = set()
+    listings = []
+    for query in SEARCH_QUERIES:
+        print(f"Searching '{query}' in '{SEARCH_LOCATION}' ({PAGES_PER_QUERY} pages)...")
+        listings += fetch_all_job_listings(query, SEARCH_LOCATION, PAGES_PER_QUERY, seen_ids=seen)
+    stats["found"] = len(listings)
+    print(f"Unique listings across {len(SEARCH_QUERIES)} queries: {stats['found']}")
 
     for job in listings:
-        job_id = job["job_id"]
+        if not should_process(job["job_id"], MAX_ATTEMPTS):
+            stats["known"] += 1
+            continue
 
-        # Explicitly flag duplicate cached entries
-        if job_exists(job_id):
-            duplicates_count += 1
-            print(f"[Skip - Already in DB] {job['title']} @ {job['company']} (ID: {job_id})")
+        # Free checks first: no description fetch and no LLM call for obvious rejects.
+        early = fast_reject(job["title"], job["company"])
+        if early:
+            save_job(_record(job, early, "SKIPPED"))
+            stats["prefiltered"] += 1
+            print(f"[Prefilter] {job['title']} @ {job['company']}: {early['rejection_reason']}")
             continue
 
         print(f"\nProcessing: {job['title']} at {job['company']}")
-        time.sleep(1.5)
-        description = fetch_job_description(job_id)
-        if not description:
-            print(f"-> Warning: Could not fetch description for {job_id}. Skipping.")
+        time.sleep(DETAIL_DELAY_SECONDS)
+        detail = fetch_job_detail(job["job_id"])
+        if not detail or not detail.get("description"):
+            record_failure(job, "description unavailable", max_attempts=MAX_ATTEMPTS)
+            stats["failed"] += 1
+            continue
+        if detail.get("closed"):
+            save_job(_record(job, {"score": 0, "rejection_reason": "closed"}, "SKIPPED"))
+            stats["closed"] += 1
+            print("-> Closed, no longer accepting applications.")
             continue
 
-        eval_result = evaluate_job(CANDIDATE_PROFILE, job["title"], job["company"], description)
-
-        # If rate-limited, break so we do NOT persist a false 0-score
-        if eval_result is None:
-            print(f"-> [Throttled] Rate limit encountered for {job['title']}. Skipping DB save to retry next run.")
+        try:
+            result = evaluate_job(CANDIDATE_PROFILE, job["title"], job["company"], detail["description"])
+        except RateLimited:
+            # Nothing was saved, so these jobs are picked up next run. Stop burning calls now.
+            print("-> [Throttled] LLM rate limit. Stopping; unprocessed jobs are retried next run.")
             break
+        except LLMError as exc:
+            record_failure(job, f"llm: {exc}", max_attempts=MAX_ATTEMPTS)
+            stats["failed"] += 1
+            print(f"-> LLM failure for this job only, continuing: {exc}")
+            continue
 
-        evaluated_count += 1
-        score = eval_result.get("score", 0)
-        rejection_reason = eval_result.get("rejection_reason", "N/A")
-
-        highlights = eval_result.get("matching_highlights") or eval_result.get("match_highlights") or []
-        summary_str = "; ".join(highlights) if isinstance(highlights, list) else str(highlights)
-
-        raw_bullets = eval_result.get("tailored_pitch_bullets") or eval_result.get("tailored_bullets") or []
-        bullets_str = "\n".join(raw_bullets) if isinstance(raw_bullets, list) else str(raw_bullets)
-
-        job_record = {
-            "job_id": job_id,
-            "title": job["title"],
-            "company": job["company"],
-            "location": job["location"],
-            "apply_url": job["apply_url"],
-            "score": score,
-            "verdict": eval_result.get("verdict", ""),
-            "summary": summary_str,
-            "rejection_reason": rejection_reason,
-            "tailored_bullets": bullets_str,
-            "status": "ALERTED" if score >= MIN_MATCH_SCORE else "SKIPPED"
-        }
-        save_job(job_record)
-
+        stats["evaluated"] += 1
+        score = int(result.get("score", 0))
         if score >= MIN_MATCH_SCORE:
-            alerted_count += 1
-            print(f"-> Match found ({score}/100)! Dispatching Telegram, Notion & Google Sheets.")
-            send_job_alert(job, eval_result)
-            add_job_to_notion(job, eval_result)
-            sync_job_to_sheet(job, eval_result)
+            print(f"-> Match {score}/100. Dispatching alerts.")
+            delivered = _deliver(job, result)
+            # PENDING_ALERT means: scored, but Telegram failed, so the next run tries again.
+            save_job(_record(job, result, "ALERTED" if delivered else "PENDING_ALERT"))
+            stats["alerted"] += int(delivered)
         else:
-            print(f"-> Score {score} below threshold ({MIN_MATCH_SCORE}). Reason: {rejection_reason}")
+            save_job(_record(job, result, "SKIPPED"))
+            print(f"-> Score {score} below {MIN_MATCH_SCORE}. {result.get('rejection_reason', '')}")
 
     print("\n" + "=" * 50)
-    print(f"=== Execution Summary ===")
-    print(f"Total Discovered: {total_found}")
-    print(f"Duplicates (Skipped): {duplicates_count}")
-    print(f"Freshly Evaluated: {evaluated_count}")
-    print(f"Alerted Matches: {alerted_count}")
+    print("=== Execution Summary ===")
+    for k, v in stats.items():
+        print(f"{k:>12}: {v}")
     print("=" * 50)
+
 
 if __name__ == "__main__":
     run()

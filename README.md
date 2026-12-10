@@ -192,7 +192,7 @@ TELEGRAM_CHAT_ID="987654321"
 Open `config.py` to modify:
 
 * `CANDIDATE_PROFILE`: Add your target roles, tech stack, key production achievements, target compensation band, and notice period.
-* `MIN_MATCH_SCORE`: Set minimum score required to fire a Telegram notification (default: `72`).
+* `MIN_MATCH_SCORE`: Set minimum score required to fire a Telegram notification (default: `75`; the workflow used 50 before, which let almost every job through).
 
 Open `post_extractor.py` to adapt `MANAGER_POST_QUERIES` to your specific stack and location:
 
@@ -253,3 +253,13 @@ To run the lead hunter autonomously on the cloud:
 ## 📄 License
 
 Distributed under the MIT License. See `LICENSE` for more information.
+
+
+## Changes in the 2026-12-09 review
+
+* **Search**: `SEARCH_QUERIES` (one per line, or `||` separated) replaces the single long `SEARCH_KEYWORDS`; each query is crawled separately and de-duplicated. `PAGES_PER_QUERY` (default 2).
+* **Pre-filters** (`filters.py`): title, company (services / staffing / Tier C / own employer) and stated-experience rules run before any LLM call. Extend the blocklist with the `BLOCKED_COMPANIES` env var (comma separated); change the experience ceiling with `MAX_MIN_YEARS` (default 5).
+* **LLM** (`llm.py`): one shared client with fallback model, retries and a clear split between "rate limited, stop the run" and "this job failed, skip it".
+* **Retries**: jobs whose description or LLM call failed are retried up to `MAX_ATTEMPTS` runs; alerts that failed to send stay `PENDING_ALERT` until delivered.
+* **Posts without login**: set `BRAVE_API_KEY` or `SERPER_API_KEY` and the post hunter finds public LinkedIn posts through the search API (`POST_SOURCE=auto|web|browser|both`). This path is experimental and has only been unit tested. The cookie/browser path now fails loudly when `li_at` has expired.
+* **Install**: `requirements.txt` is the lean job hunter; `requirements-posts.txt` adds Playwright; `requirements-dev.txt` adds pytest. Run `python -m pytest`.
