@@ -115,6 +115,9 @@ def run_post_pipeline():
             break
 
     print(f"=== Done. Evaluated {scanned} posts, alerted {alerted}. ===")
+    if web.STATS["queries"] and web.STATS["errors"] == web.STATS["queries"]:
+        print(f"[Posts] ERROR: all {web.STATS['queries']} web searches failed (check SERPER_API_KEY / BRAVE_API_KEY and quota).")
+        return 1
 
 
 def _record(post, result, status):

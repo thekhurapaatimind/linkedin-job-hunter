@@ -25,7 +25,11 @@ def enabled() -> bool:
     return bool(BRAVE_API_KEY or SERPER_API_KEY)
 
 
+STATS = {"queries": 0, "errors": 0}
+
+
 def search_post_urls(query: str, limit: int = 10) -> List[str]:
+    STATS["queries"] += 1
     q = f'site:linkedin.com/posts {query}'
     urls: List[str] = []
     try:
@@ -41,6 +45,7 @@ def search_post_urls(query: str, limit: int = 10) -> List[str]:
             r.raise_for_status()
             urls = [x.get("link", "") for x in r.json().get("organic", [])]
     except Exception as exc:
+        STATS["errors"] += 1
         print(f"[WebSearch] '{query}' failed: {exc}")
     out = []
     for u in urls:
