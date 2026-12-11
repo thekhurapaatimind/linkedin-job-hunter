@@ -106,6 +106,7 @@ def sync_job_to_sheet(job: dict, eval_result: dict):
 POST_HEADERS = ["Date Discovered", "Author Name", "Company", "Target Role", "Match Score", "Verdict",
                 "Status", "Post URL", "Highlights / Excerpt", "Contact", "Comment draft", "DM draft"]
 POST_URL_COL = 8
+POST_EXTRA_HEADERS = ["Contact / Notes", "Comment draft", "DM draft"]
 
 
 def sync_post_to_sheet(post: dict, eval_result: dict):
@@ -116,8 +117,9 @@ def sync_post_to_sheet(post: dict, eval_result: dict):
     try:
         if not sheet.acell("A1").value:
             sheet.append_row(POST_HEADERS)
-        elif not sheet.acell("J1").value:
-            sheet.update(range_name="J1:L1", values=[POST_HEADERS[9:]])
+        elif not sheet.acell("K1").value:
+            # J1 may already hold the legacy "Notes / Action" label, so key off K1 and relabel J1:L1
+            sheet.update(range_name="J1:L1", values=[POST_EXTRA_HEADERS])
     except Exception as exc:
         print(f"[Sheets] Could not check posts header: {exc}")
     url = post.get("post_url", "")
