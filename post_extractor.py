@@ -25,7 +25,13 @@ MANAGER_POST_QUERIES = [
     'hiring SDE 2 Java Bangalore',
     'hiring Backend Engineer Java Bangalore',
     '"my team is hiring" SDE Java',
-    'hiring "distributed systems" Java Bangalore'
+    'hiring "distributed systems" Java Bangalore',
+    '"we are hiring" backend engineer Bengaluru',
+    '"we\'re hiring" software engineer Bangalore Java',
+    'hiring "software engineer 2" Bengaluru',
+    '"join my team" backend engineer Bangalore',
+    'hiring "SDE-2" OR "SDE II" Bangalore backend',
+    '"referral" hiring backend Java Bengaluru "send your resume"',
 ]
 
 def extract_post_id(url: str) -> str:

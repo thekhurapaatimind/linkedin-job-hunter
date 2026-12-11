@@ -16,7 +16,7 @@ POST_SOURCE = os.getenv("POST_SOURCE", "auto").lower()
 
 def _candidates_from_web():
     for query in MANAGER_POST_QUERIES:
-        for url in web.search_post_urls(query, limit=8):
+        for url in web.search_post_urls(query, limit=10):
             post = web.fetch_post(url)
             if post:
                 yield post
