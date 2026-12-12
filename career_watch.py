@@ -151,7 +151,9 @@ def fetch_rippling(slug):
 def fetch_eightfold(spec):
     host, domain, location = spec.split("|")
     out = []
-    for start in range(0, 80, 10):
+    for start in range(0, 40, 10):  # newest first; 4 gentle pages are enough to catch new postings
+        if start:
+            time.sleep(2)
         data = _get(f"https://{host}/api/pcsx/search", params={
             "domain": domain, "query": "software engineer", "location": location, "start": start,
             "sort_by": "timestamp"}).json()
