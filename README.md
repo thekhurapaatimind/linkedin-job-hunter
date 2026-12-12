@@ -263,3 +263,15 @@ Distributed under the MIT License. See `LICENSE` for more information.
 * **Retries**: jobs whose description or LLM call failed are retried up to `MAX_ATTEMPTS` runs; alerts that failed to send stay `PENDING_ALERT` until delivered.
 * **Posts without login**: set `BRAVE_API_KEY` or `SERPER_API_KEY` and the post hunter finds public LinkedIn posts through the search API (`POST_SOURCE=auto|web|browser|both`). This path is experimental and has only been unit tested. The cookie/browser path now fails loudly when `li_at` has expired.
 * **Install**: `requirements.txt` is the lean job hunter; `requirements-posts.txt` adds Playwright; `requirements-dev.txt` adds pytest. Run `python -m pytest`.
+
+## Career-page watcher (`career_watch.py`)
+
+Polls the target companies' own career endpoints (list in `career_targets.py`) every 20 minutes via
+`.github/workflows/career_watch.yml` and sends a Telegram alert when a matching role first appears, so the
+application can go in among the first few dozen. State lives in `career_state.json`.
+
+- Matching: engineering titles at SDE-2 up to Senior level (no staff, principal, lead, manager, intern), India locations.
+  Set the repo variable `CAREER_ALL_LOCATIONS=1` to alert on every location.
+- First run per company sends one baseline digest of the roles already open, then only new roles.
+- Companies with no public feed are listed as `NOT MONITORED` in the run summary.
+- Dry check without state or alerts: run the workflow with mode `discover`, or `python career_watch.py --discover --verbose --only Rubrik`.
