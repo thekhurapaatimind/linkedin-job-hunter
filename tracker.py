@@ -76,16 +76,36 @@ def _log_format_requests(sheet_id):
     ]
 
 
+_last_write = [0.0]
+
+
+def _w(fn, *args, **kwargs):
+    """Sheets allows about 60 writes a minute per user: space writes out and retry once on a 429."""
+    for attempt in range(4):
+        wait = 1.2 - (time.time() - _last_write[0])
+        if wait > 0:
+            time.sleep(wait)
+        _last_write[0] = time.time()
+        try:
+            return fn(*args, **kwargs)
+        except Exception as exc:
+            if "429" in str(exc) and attempt < 3:
+                time.sleep(35)
+                continue
+            raise
+
+
 def _tab(book, name, headers, fmt):
-    """Returns the worksheet, creating it (headers + formatting) when missing."""
+    """Returns the worksheet, creating it (headers + formatting) when missing or left half-built."""
     try:
-        return book.worksheet(name)
+        ws = book.worksheet(name)
+        first = ws.get_all_values()[:1]
+        if first and first[0] and first[0][0]:
+            return ws
     except Exception:
-        pass
-    ws = book.add_worksheet(title=name, rows=400, cols=len(headers))
-    ws.update(range_name="A1", values=[headers])
-    book.batch_update({"requests": fmt(ws.id)})
-    time.sleep(1.2)
+        ws = _w(book.add_worksheet, title=name, rows=400, cols=len(headers))
+    _w(ws.update, range_name="A1", values=[headers])
+    _w(book.batch_update, {"requests": fmt(ws.id)})
     return ws
 
 
@@ -154,9 +174,9 @@ def sync_company(book, company, source, jobs, budget):
             if min_y is not None and not existing[COL["Min Exp (yrs)"]]:
                 updates.append({"range": f"E{r}", "values": [[min_y]]})
     if new_rows:
-        ws.append_rows(new_rows, value_input_option="USER_ENTERED")
+        _w(ws.append_rows, new_rows, value_input_option="USER_ENTERED")
     if updates:
-        ws.batch_update(updates, value_input_option="USER_ENTERED")
+        _w(ws.batch_update, updates, value_input_option="USER_ENTERED")
     return len(new_rows), scored
 
 
@@ -173,7 +193,6 @@ def flush():
             added, scored = sync_company(book, company, item["source"], item["jobs"], budget)
             budget -= scored
             log.append(f"tracker {company}: {added} new rows, {scored} scored")
-            time.sleep(1.5)
         except Exception as exc:
             log.append(f"tracker {company}: FAILED ({exc})")
     _staged.clear()
@@ -193,7 +212,7 @@ def seed(book, path="tracker_seed.json"):
         rows.append([e["applied_on"], e["company"], e["role"], e.get("ref", ""), e["status"], e.get("status_date", ""),
                      e.get("source", ""), e.get("resume", ""), e.get("next_action", ""), e.get("notes", "")])
     if rows:
-        lg.append_rows(rows, value_input_option="USER_ENTERED")
+        _w(lg.append_rows, rows, value_input_option="USER_ENTERED")
     # mirror applications for the 20 target companies into their own tabs
     names = {t["name"] for t in TARGETS}
     for e in data["applications"]:
@@ -209,7 +228,7 @@ def seed(book, path="tracker_seed.json"):
                 hit = i
                 break
         if hit:
-            ws.batch_update([{"range": f"G{hit}:I{hit}", "values": [[e["status"], e["applied_on"], e.get("resume", "")]]}])
+            _w(ws.batch_update, [{"range": f"G{hit}:I{hit}", "values": [[e["status"], e["applied_on"], e.get("resume", "")]]}])
         else:
             row = [""] * len(HEADERS)
             row[COL["Job ID"]] = e.get("ref", "")
@@ -223,8 +242,7 @@ def seed(book, path="tracker_seed.json"):
             row[COL["First Seen"]] = e["applied_on"]
             row[COL["Last Update"]] = _today()
             row[COL["Notes"]] = "Seeded from Gmail; role no longer in the live feed or not matched by the watcher"
-            ws.append_rows([row], value_input_option="USER_ENTERED")
-        time.sleep(1.2)
+            _w(ws.append_rows, [row], value_input_option="USER_ENTERED")
     return len(rows)
 
 
