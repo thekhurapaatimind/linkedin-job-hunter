@@ -19,14 +19,14 @@ TARGETS = [
     {"name": "Rubrik", "sources": [("greenhouse", "rubrik")]},
     {"name": "Stripe", "sources": [("greenhouse", "stripe")]},
     {"name": "Databricks", "sources": [("greenhouse", "databricks")]},
-    {"name": "Uber", "sources": [("uber", "")]},
+    {"name": "Uber", "sources": []},  # uber.com job-search RPC was removed (404 ERR_MISSING_HANDLER); needs a browser check
     {"name": "Atlassian", "sources": [("atlassian", "")]},
     {"name": "Google", "sources": [("google", "")]},
     {"name": "Microsoft", "sources": [("eightfold", "apply.careers.microsoft.com|microsoft.com|India"), ("microsoft", "")]},
     {"name": "Rippling", "sources": [("rippling", "rippling"), ("ashby", "rippling")]},
     {"name": "Coinbase", "sources": [("greenhouse", "coinbase")]},
     {"name": "LinkedIn", "sources": []},  # careers.linkedin.com has no public JSON feed
-    {"name": "Confluent", "sources": [("ashby", "confluent")]},
+    {"name": "Confluent", "sources": [("ashby", "confluent")]},  # now part of IBM; board is empty, roles appear under IBM careers
     {"name": "Snowflake", "sources": [("ashby", "snowflake"), ("greenhouse", "snowflake")]},
     # Quant / trading
     {"name": "D. E. Shaw", "sources": [("deshaw", "")]},
@@ -34,8 +34,8 @@ TARGETS = [
     {"name": "Graviton", "sources": [("greenhouse", "gravitonresearchcapital")]},
     {"name": "AlphaGrep", "sources": [("greenhouse", "alphagrepsecurities")]},
     # Indian product companies and the rest
-    {"name": "Flipkart", "sources": []},  # no public ATS endpoint found yet
-    {"name": "PhonePe", "sources": [("greenhouse", "phonepe")]},
+    {"name": "Flipkart", "sources": []},  # TurboHire page flipkart.turbohire.co/careerpage/..., no feed found yet
+    {"name": "PhonePe", "sources": []},  # left Greenhouse; own page phonepe.com/careers/job-openings, no feed found yet
     {"name": "Razorpay", "sources": [("greenhouse", "razorpaysoftwareprivatelimited")]},
     {"name": "Nutanix", "sources": [("jobvite", "nutanix")]},
 ]

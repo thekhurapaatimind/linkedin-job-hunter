@@ -49,13 +49,16 @@ _PRIORITY_CITY = re.compile(r"\b(bengaluru|bangalore|hyderabad|pune|gurgaon|guru
 
 def title_matches(title: str) -> bool:
     t = re.sub(r"member of technical staff", "mts", title or "", flags=re.I)
+    if re.search(r"\bmember\b", t, re.I):
+        # D. E. Shaw posts "Senior Member, Tech or Lead Tech": the Member grade is the one that fits
+        t = re.sub(r"\b(lead|principal)\b", "", t, flags=re.I)
     return bool(_INCLUDE.search(t) or _INCLUDE.search(title or "")) and not _EXCLUDE.search(t)
 
 
 def location_matches(location: str) -> bool:
     if ALL_LOCATIONS:
         return True
-    return not location or bool(_INDIA.search(location))
+    return not location or bool(_INDIA.search(location)) or bool(re.search(r"\b\d+ locations?\b", location, re.I))
 
 
 def is_match(job: dict) -> bool:
@@ -277,7 +280,11 @@ FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch
 
 
 def fetch(kind, arg):
-    return FETCHERS[kind](arg)
+    jobs = FETCHERS[kind](arg)
+    for j in jobs:
+        j["title"] = " ".join(str(j.get("title", "")).split())
+        j["location"] = " ".join(str(j.get("location", "")).split())
+    return jobs
 
 
 # ---------------------------------------------------------------- state

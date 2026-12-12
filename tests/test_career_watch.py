@@ -95,3 +95,23 @@ def test_parsers_with_sample_payloads(monkeypatch):
     assert cw.fetch_lever("x")[0]["id"] == "abc"
     monkeypatch.setattr(cw, "_get", lambda url, **kw: R({"jobs": [{"id": "z", "title": "SWE", "location": "Bengaluru", "jobUrl": "u", "secondaryLocations": [{"location": "Pune"}]}]}))
     assert "Pune" in cw.fetch_ashby("x")[0]["location"]
+
+
+def test_shaw_member_grade_and_location_variants(monkeypatch):
+    monkeypatch.setattr(cw, "ALL_LOCATIONS", False)
+    assert cw.title_matches("Senior Member, Tech or Lead Tech (GAI Tech)")
+    assert not cw.title_matches("Lead, Tech (Trading Systems)")
+    assert cw.location_matches("2 Locations")
+    assert not cw.location_matches("San Jose, California")
+
+
+def test_fetch_normalises_whitespace(monkeypatch):
+    monkeypatch.setitem(cw.FETCHERS, "x", lambda a: [{"id": "1", "title": " SWE\n II ", "location": "Bangalore,\n  India", "url": "u"}])
+    j = cw.fetch("x", "")[0]
+    assert j["title"] == "SWE II" and j["location"] == "Bangalore, India"
+
+
+def test_company_without_sources_is_not_monitored():
+    state = {"companies": {}}
+    out = cw.process_company({"name": "Uber", "sources": []}, state, send=lambda m: True)
+    assert "NOT MONITORED" in out and "Uber" not in state["companies"]
