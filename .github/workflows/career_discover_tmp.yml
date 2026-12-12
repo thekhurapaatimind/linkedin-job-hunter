@@ -12,4 +12,15 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -r requirements.txt
-      - run: python career_watch.py --discover
+      - run: python career_watch.py --discover --verbose --only Razorpay,Rippling,Microsoft,Nutanix,PhonePe,AlphaGrep,Graviton,"D. E. Shaw",Confluent
+      - name: Probe Uber and Microsoft variants
+        run: |
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36'
+          probe() { echo "== $1 $2"; curl -s -m 25 -A "$UA" -w "\n[HTTP %{http_code}]\n" "${@:2}" | head -c 600; echo; }
+          probe POST -X POST 'https://www.uber.com/api/loadSearchJobsResults?localeCode=en' -H 'content-type: application/json' -H 'x-csrf-token: x' -d '{"limit":5,"page":0,"params":{"department":["Engineering"],"location":[{"country":"IND","region":"Karnataka","city":"Bangalore"}]}}'
+          probe POST-en-US -X POST 'https://www.uber.com/api/loadSearchJobsResults?localeCode=en-US' -H 'content-type: application/json' -H 'x-csrf-token: x' -d '{"limit":5,"page":0,"params":{"department":["Engineering"],"location":[{"country":"IND"}]}}'
+          probe GET-list 'https://www.uber.com/global/en/careers/list/?department=Engineering&location=IND-Karnataka-Bangalore'
+          probe MS-eightfold 'https://apply.careers.microsoft.com/api/pcsx/search?domain=microsoft.com&query=software%20engineer&location=India&start=0&sort_by=timestamp'
+          probe MS-old 'https://gcsservices.careers.microsoft.com/search/api/v1/search?lc=India&l=en_us&q=software%20engineer&pg=1&pgSz=5&o=Recent'
+          probe Flipkart 'https://www.flipkartcareers.com/'
+          probe LinkedInCareers 'https://careers.linkedin.com/api/v1/jobs?location=India&q=software'

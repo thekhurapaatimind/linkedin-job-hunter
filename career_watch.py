@@ -38,7 +38,7 @@ _INCLUDE = re.compile(
 _EXCLUDE = re.compile(
     r"\b(intern|internship|trainee|apprentice|manager|director|vp|head of|principal|staff|distinguished|fellow|"
     r"lead|sales|recruit\w*|support|qa|sdet|test|quality|solutions?|customer|field|hardware|mechanical|"
-    r"electrical|embedded|firmware|asic|rtl|verification|scientist|researcher|designer|ux|program|account|"
+    r"electrical|embedded|firmware|asic|rtl|verification|silicon|vlsi|physical design|scientist|researcher|designer|ux|program|account|"
     r"marketing|finance|legal|analyst|consultant|technician|network)\b", re.I)
 _STRETCH = re.compile(r"\b(senior|sr\.?|iii|3|l5|p5|ic4|ic5)\b", re.I)
 _INDIA = re.compile(
@@ -82,9 +82,81 @@ def _post(url, payload, headers=None):
 
 
 def fetch_greenhouse(slug):
-    data = _get(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs").json()
+    try:
+        data = _get(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs").json()
+    except requests.HTTPError as exc:
+        if exc.response is not None and exc.response.status_code == 404:
+            return _greenhouse_html(slug)  # some boards only render on job-boards.greenhouse.io
+        raise
     return [{"id": str(j["id"]), "title": j.get("title", ""), "location": (j.get("location") or {}).get("name", ""),
              "url": j.get("absolute_url", "")} for j in data.get("jobs", [])]
+
+
+def _greenhouse_html(slug):
+    out, seen = [], set()
+    for page in range(1, 16):
+        soup = BeautifulSoup(_get(f"https://job-boards.greenhouse.io/{slug}", params={"page": page}).text, "html.parser")
+        added = 0
+        for a in soup.select('a[href*="/jobs/"]'):
+            m = re.search(r"/jobs/(\d+)", a.get("href", ""))
+            if not m or m.group(1) in seen:
+                continue
+            seen.add(m.group(1))
+            ps = [p.get_text(" ", strip=True) for p in a.find_all("p")]
+            out.append({"id": m.group(1), "title": ps[0] if ps else a.get_text(" ", strip=True),
+                        "location": ps[1] if len(ps) > 1 else "", "url": a["href"]})
+            added += 1
+        if not added:
+            break
+    return out
+
+
+def fetch_jobvite(slug):
+    soup = BeautifulSoup(_get(f"https://jobs.jobvite.com/{slug}/jobs").text, "html.parser")
+    out, seen = [], set()
+    for a in soup.select(f'a[href*="/{slug}/job/"]'):
+        href = a["href"].split("?")[0]
+        if href in seen:
+            continue
+        seen.add(href)
+        row = a.find_parent("tr")
+        loc = row.select_one(".jv-job-list-location") if row else None
+        out.append({"id": href.rsplit("/", 1)[-1], "title": a.get_text(" ", strip=True),
+                    "location": loc.get_text(" ", strip=True) if loc else "",
+                    "url": href if href.startswith("http") else "https://jobs.jobvite.com" + href})
+    return out
+
+
+def fetch_rippling(slug):
+    data = _get(f"https://api.rippling.com/platform/api/ats/v1/board/{slug}/jobs").json()
+    items = data if isinstance(data, list) else data.get("jobs") or data.get("results") or []
+    out = []
+    for j in items:
+        loc = j.get("workLocation") or j.get("location") or ""
+        if isinstance(loc, dict):
+            loc = loc.get("label") or loc.get("name") or ""
+        jid = str(j.get("uuid") or j.get("id") or j.get("url"))
+        out.append({"id": jid, "title": j.get("name") or j.get("title") or "", "location": str(loc),
+                    "url": j.get("url") or f"https://ats.rippling.com/{slug}/jobs/{jid}"})
+    return out
+
+
+def fetch_eightfold(spec):
+    host, domain, location = spec.split("|")
+    out = []
+    for start in range(0, 80, 10):
+        data = _get(f"https://{host}/api/pcsx/search", params={
+            "domain": domain, "query": "software engineer", "location": location, "start": start,
+            "sort_by": "timestamp"}).json()
+        positions = ((data.get("data") or {}).get("positions")) or []
+        for j in positions:
+            locs = j.get("locations") or []
+            out.append({"id": str(j["id"]), "title": j.get("name", ""),
+                        "location": "; ".join(locs) if isinstance(locs, list) else str(locs),
+                        "url": f"https://{host}{j.get('positionUrl') or '/careers/job/' + str(j['id'])}"})
+        if len(positions) < 10:
+            break
+    return out
 
 
 def fetch_lever(slug):
@@ -191,50 +263,17 @@ def fetch_deshaw(_):
         if not m or m.group(1) in seen:
             continue
         seen.add(m.group(1))
-        title = a.get_text(" ", strip=True) or m.group(1).rsplit("-", 1)[0].replace("-", " ").title()
+        raw = re.sub(r"^icon\s+", "", a.get_text(" ", strip=True))
+        title = raw.split(" : ")[0].strip() or m.group(1).rsplit("-", 1)[0].replace("-", " ").title()
         url = href if href.startswith("http") else "https://www.deshawindia.com" + href
         out.append({"id": m.group(1), "title": title, "location": "India (Hyderabad/Bengaluru/Gurugram)", "url": url})
     return out
 
 
-def _parse_linkedin_cards(markup, company_filter=None):
-    soup = BeautifulSoup(markup, "html.parser")
-    out = []
-    for li in soup.select("li"):
-        a = li.select_one("a.base-card__full-link") or li.select_one("a[href*='/jobs/view/']")
-        title = li.select_one(".base-search-card__title")
-        if not a or not title:
-            continue
-        comp = li.select_one(".base-search-card__subtitle")
-        comp_text = comp.get_text(" ", strip=True) if comp else ""
-        if company_filter and company_filter.lower().split()[0] not in comp_text.lower():
-            continue
-        loc = li.select_one(".job-search-card__location")
-        url = a.get("href", "").split("?")[0]
-        m = re.search(r"(\d{6,})$", url)
-        out.append({"id": m.group(1) if m else url, "title": title.get_text(" ", strip=True),
-                    "location": loc.get_text(" ", strip=True) if loc else "", "url": url})
-    return out
-
-
-def fetch_linkedin(company_id):
-    url = ("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
-           f"?keywords=software%20engineer&location=India&f_C={company_id}&f_TPR=r86400&sortBy=DD&start=0")
-    return _parse_linkedin_cards(_get(url).text)
-
-
-def fetch_linkedin_kw(company):
-    url = ("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
-           f"?keywords={requests.utils.quote('software engineer ' + company)}&location=India"
-           "&f_TPR=r86400&sortBy=DD&start=0")
-    return _parse_linkedin_cards(_get(url).text, company_filter=company)
-
-
 FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby, "workday": fetch_workday,
             "atlassian": fetch_atlassian, "microsoft": fetch_microsoft, "uber": fetch_uber, "google": fetch_google,
-            "deshaw": fetch_deshaw, "linkedin": fetch_linkedin, "linkedin_kw": fetch_linkedin_kw}
-# LinkedIn sources legitimately return zero jobs for a quiet day, so zero is not proof of a wrong source.
-EMPTY_OK = {"linkedin", "linkedin_kw"}
+            "deshaw": fetch_deshaw, "jobvite": fetch_jobvite, "rippling": fetch_rippling,
+            "eightfold": fetch_eightfold}
 
 
 def fetch(kind, arg):
@@ -304,7 +343,7 @@ def resolve(target, state_entry):
         except Exception as exc:  # 404 for a wrong slug, network error, bad JSON
             last_exc = exc
             continue
-        if jobs or kind in EMPTY_OK:
+        if jobs:
             return (kind, arg), jobs
     raise RuntimeError(f"no working source ({last_exc})")
 
@@ -312,6 +351,8 @@ def resolve(target, state_entry):
 def process_company(target, state, send=notifier.send_text, now=None):
     """Runs one company. Returns a short status string for the run log."""
     name = target["name"]
+    if not target["sources"]:
+        return f"{name}: NOT MONITORED (no public career feed configured)"
     entry = state["companies"].setdefault(name, {"seen": {}, "fails": 0})
     try:
         source, jobs = resolve(target, entry)
@@ -368,7 +409,7 @@ def run(only=None):
     return log
 
 
-def discover(only=None):
+def discover(only=None, verbose=False):
     print(f"{'company':16} {'source':26} {'jobs':>5} {'match':>6}  sample matching titles")
     for target in TARGETS:
         if only and target["name"].lower() not in only:
@@ -382,6 +423,9 @@ def discover(only=None):
             matching = [j for j in jobs if is_match(j)]
             sample = " | ".join(f"{j['title']} [{j['location'][:25]}]" for j in matching[:3])
             print(f"{target['name']:16} {kind + ':' + arg:26} {len(jobs):>5} {len(matching):>6}  {status if status != 'ok' else sample}")
+            if verbose:
+                for j in jobs:
+                    print(f"    - {j['title']} [{j['location']}] match={is_match(j)}")
             if jobs:
                 break
         time.sleep(0.5)
@@ -390,11 +434,12 @@ def discover(only=None):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--discover", action="store_true", help="probe sources, print results, change nothing")
+    ap.add_argument("--verbose", action="store_true", help="with --discover, list every job and its match result")
     ap.add_argument("--only", default="", help="comma-separated company names")
     args = ap.parse_args(argv)
     only = {c.strip().lower() for c in args.only.split(",") if c.strip()} or None
     if args.discover:
-        discover(only)
+        discover(only, args.verbose)
         return 0
     log = run(only)
     print("\n".join(log))

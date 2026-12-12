@@ -8,9 +8,10 @@ Source kinds (the argument is what follows the kind):
   lever       <company slug>             api.lever.co
   ashby       <board slug>               api.ashbyhq.com
   workday     <tenant>|<wdN>|<site>      <tenant>.<wdN>.myworkdayjobs.com
+  jobvite     <slug>                     jobs.jobvite.com
+  rippling    <board slug>               api.rippling.com ATS board
+  eightfold   <host>|<domain>|<location> Eightfold PCS career sites (Microsoft)
   atlassian | microsoft | uber | google | deshaw    company-specific career endpoints
-  linkedin    <LinkedIn company id>      guest search, last resort (LinkedIn lags the company page)
-  linkedin_kw <company name>             guest keyword search filtered by company name, last resort
 """
 
 TARGETS = [
@@ -21,29 +22,20 @@ TARGETS = [
     {"name": "Uber", "sources": [("uber", "")]},
     {"name": "Atlassian", "sources": [("atlassian", "")]},
     {"name": "Google", "sources": [("google", "")]},
-    {"name": "Microsoft", "sources": [("microsoft", "")]},
-    {"name": "Rippling", "sources": [("ashby", "rippling"), ("greenhouse", "rippling")]},
+    {"name": "Microsoft", "sources": [("eightfold", "apply.careers.microsoft.com|microsoft.com|India"), ("microsoft", "")]},
+    {"name": "Rippling", "sources": [("rippling", "rippling"), ("ashby", "rippling")]},
     {"name": "Coinbase", "sources": [("greenhouse", "coinbase")]},
-    {"name": "LinkedIn", "sources": [("linkedin", "1337")]},
-    {"name": "Confluent", "sources": [("ashby", "confluent"), ("greenhouse", "confluent"), ("lever", "confluent")]},
+    {"name": "LinkedIn", "sources": []},  # careers.linkedin.com has no public JSON feed
+    {"name": "Confluent", "sources": [("ashby", "confluent")]},
     {"name": "Snowflake", "sources": [("ashby", "snowflake"), ("greenhouse", "snowflake")]},
     # Quant / trading
     {"name": "D. E. Shaw", "sources": [("deshaw", "")]},
-    {"name": "Tower Research", "sources": [
-        ("greenhouse", "towerresearchcapital"), ("greenhouse", "tower"), ("lever", "tower-research-capital"),
-        ("ashby", "tower-research-capital"), ("linkedin_kw", "Tower Research Capital")]},
-    {"name": "Graviton", "sources": [
-        ("lever", "gravitontrading"), ("greenhouse", "gravitontrading"), ("ashby", "graviton"),
-        ("linkedin_kw", "Graviton Research Capital")]},
-    {"name": "AlphaGrep", "sources": [
-        ("lever", "alphagrep"), ("greenhouse", "alphagrep"), ("ashby", "alphagrep"),
-        ("linkedin_kw", "AlphaGrep Securities")]},
+    {"name": "Tower Research", "sources": [("greenhouse", "towerresearchcapital")]},
+    {"name": "Graviton", "sources": [("greenhouse", "gravitonresearchcapital")]},
+    {"name": "AlphaGrep", "sources": [("greenhouse", "alphagrepsecurities")]},
     # Indian product companies and the rest
-    {"name": "Flipkart", "sources": [("linkedin_kw", "Flipkart")]},
-    {"name": "PhonePe", "sources": [("greenhouse", "phonepe"), ("lever", "phonepe"), ("linkedin_kw", "PhonePe")]},
-    {"name": "Razorpay", "sources": [
-        ("greenhouse", "razorpaysoftwareprivatelimited"), ("greenhouse", "razorpay"), ("lever", "razorpay"),
-        ("linkedin_kw", "Razorpay")]},
-    {"name": "Nutanix", "sources": [
-        ("workday", "nutanix|wd1|Nutanix_Careers"), ("workday", "nutanix|wd1|Careers"), ("greenhouse", "nutanix")]},
+    {"name": "Flipkart", "sources": []},  # no public ATS endpoint found yet
+    {"name": "PhonePe", "sources": [("greenhouse", "phonepe")]},
+    {"name": "Razorpay", "sources": [("greenhouse", "razorpaysoftwareprivatelimited")]},
+    {"name": "Nutanix", "sources": [("jobvite", "nutanix")]},
 ]
