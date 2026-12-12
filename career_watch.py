@@ -72,10 +72,10 @@ def is_stretch(title: str) -> bool:
 # ---------------------------------------------------------------- fetchers (each returns a list of jobs)
 # A job is {"id": str, "title": str, "location": str, "url": str}.
 
-def _get(url, **kw):
-    for attempt in range(3):
-        r = requests.get(url, headers=HEADERS, timeout=25, **kw)
-        if r.status_code in (429, 500, 502, 503) and attempt < 2:
+def _get(url, headers=None, **kw):
+    for attempt in range(4):
+        r = requests.get(url, headers={**HEADERS, **(headers or {})}, timeout=25, **kw)
+        if r.status_code in (429, 500, 502, 503) and attempt < 3:
             time.sleep(3 * (attempt + 1))
             continue
         r.raise_for_status()
@@ -156,7 +156,9 @@ def fetch_eightfold(spec):
             time.sleep(2)
         data = _get(f"https://{host}/api/pcsx/search", params={
             "domain": domain, "query": "software engineer", "location": location, "start": start,
-            "sort_by": "timestamp"}).json()
+            "sort_by": "timestamp"},
+            headers={"Referer": f"https://{host}/careers", "Accept-Language": "en-US,en;q=0.9",
+                     "Accept": "application/json"}).json()
         positions = ((data.get("data") or {}).get("positions")) or []
         for j in positions:
             locs = j.get("locations") or []
