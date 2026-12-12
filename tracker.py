@@ -77,19 +77,20 @@ def _log_format_requests(sheet_id):
 
 
 _last_write = [0.0]
+_cache = {}
 
 
 def _w(fn, *args, **kwargs):
-    """Sheets allows about 60 writes a minute per user: space writes out and retry once on a 429."""
-    for attempt in range(4):
-        wait = 1.2 - (time.time() - _last_write[0])
+    """Sheets allows about 60 reads and 60 writes a minute per user: space calls out and retry on a 429."""
+    for attempt in range(5):
+        wait = 1.1 - (time.time() - _last_write[0])
         if wait > 0:
             time.sleep(wait)
         _last_write[0] = time.time()
         try:
             return fn(*args, **kwargs)
         except Exception as exc:
-            if "429" in str(exc) and attempt < 3:
+            if "429" in str(exc) and attempt < 4:
                 time.sleep(35)
                 continue
             raise
@@ -97,13 +98,20 @@ def _w(fn, *args, **kwargs):
 
 def _tab(book, name, headers, fmt):
     """Returns the worksheet, creating it (headers + formatting) when missing or left half-built."""
-    try:
-        ws = book.worksheet(name)
-        first = ws.get_all_values()[:1]
+    if "tabs" not in _cache:
+        _cache["tabs"] = {w.title: w for w in _w(book.worksheets)}
+    ws = _cache["tabs"].get(name)
+    if ws is not None:
+        if name in _cache.setdefault("checked", set()):
+            return ws
+        first = _w(ws.get, "A1") or [[]]
+        _cache["checked"].add(name)
         if first and first[0] and first[0][0]:
             return ws
-    except Exception:
+    else:
         ws = _w(book.add_worksheet, title=name, rows=400, cols=len(headers))
+        _cache["tabs"][name] = ws
+        _cache.setdefault("checked", set()).add(name)
     _w(ws.update, range_name="A1", values=[headers])
     _w(book.batch_update, {"requests": fmt(ws.id)})
     return ws
@@ -130,7 +138,7 @@ def _pad(row):
 def sync_company(book, company, source, jobs, budget):
     """Adds new matching jobs and fills blanks on existing rows. Returns (added, scored)."""
     ws = company_tab(book, company)
-    values = ws.get_all_values()
+    values = _w(ws.get_all_values)
     by_key = {}
     for i, row in enumerate(values[1:], start=2):
         row = _pad(row)
@@ -203,7 +211,7 @@ def flush():
 def seed(book, path="tracker_seed.json"):
     data = json.load(open(path, encoding="utf-8"))
     lg = log_tab(book)
-    existing = {(r[1], r[3], r[0]) for r in lg.get_all_values()[1:] if len(r) > 3}
+    existing = {(r[1], r[3], r[0]) for r in _w(lg.get_all_values)[1:] if len(r) > 3}
     rows = []
     for e in data["applications"]:
         sig = (e["company"], e.get("ref", ""), e["applied_on"])
@@ -219,7 +227,7 @@ def seed(book, path="tracker_seed.json"):
         if e["company"] not in names:
             continue
         ws = company_tab(book, e["company"])
-        vals = ws.get_all_values()
+        vals = _w(ws.get_all_values)
         hit = None
         for i, row in enumerate(vals[1:], start=2):
             row = _pad(row)

@@ -27,6 +27,10 @@ class FakeWS:
 class FakeBook:
     def __init__(self):
         self.tabs = {}
+        tracker._cache.clear()
+
+    def worksheets(self):
+        return [type('W', (), {'title': k})() for k in self.tabs]
 
     def worksheet(self, name):
         if name not in self.tabs:
@@ -35,6 +39,8 @@ class FakeBook:
 
     def add_worksheet(self, title, rows, cols):
         ws = FakeWS([])
+        ws.title = title
+        ws.get = lambda rng: ws.rows[:1]
         ws.update = lambda range_name, values: ws.rows.__setitem__(slice(0, 1), values)
         self.tabs[title] = ws
         return ws
