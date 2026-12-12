@@ -73,9 +73,13 @@ def is_stretch(title: str) -> bool:
 # A job is {"id": str, "title": str, "location": str, "url": str}.
 
 def _get(url, **kw):
-    r = requests.get(url, headers=HEADERS, timeout=25, **kw)
-    r.raise_for_status()
-    return r
+    for attempt in range(3):
+        r = requests.get(url, headers=HEADERS, timeout=25, **kw)
+        if r.status_code in (429, 500, 502, 503) and attempt < 2:
+            time.sleep(3 * (attempt + 1))
+            continue
+        r.raise_for_status()
+        return r
 
 
 def _post(url, payload, headers=None):
@@ -343,16 +347,17 @@ def resolve(target, state_entry):
     if remembered and tuple(remembered) in order:
         order.remove(tuple(remembered))
         order.insert(0, tuple(remembered))
-    last_exc = None
+    errors = []
     for kind, arg in order:
         try:
             jobs = fetch(kind, arg)
         except Exception as exc:  # 404 for a wrong slug, network error, bad JSON
-            last_exc = exc
+            errors.append(f"{kind}: {type(exc).__name__} {str(exc)[:80]}")
             continue
         if jobs:
             return (kind, arg), jobs
-    raise RuntimeError(f"no working source ({last_exc})")
+        errors.append(f"{kind}: returned 0 jobs")
+    raise RuntimeError("no working source - " + "; ".join(errors))
 
 
 def process_company(target, state, send=notifier.send_text, now=None):

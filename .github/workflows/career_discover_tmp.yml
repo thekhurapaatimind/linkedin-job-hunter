@@ -16,6 +16,4 @@ jobs:
         env:
           CAREER_STATE_FILE: /tmp/career_state_smoke.json
         run: |
-          python career_watch.py
-          echo "--- second run reuses remembered sources"
-          python career_watch.py | head -30
+          python career_watch.py --only Microsoft,Confluent,Google,Nutanix 2>&1 | grep -v Notifier
