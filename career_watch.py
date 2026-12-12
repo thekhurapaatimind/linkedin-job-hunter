@@ -17,10 +17,12 @@ import requests
 from bs4 import BeautifulSoup
 
 import notifier
+import tracker
 from career_targets import TARGETS
 
 STATE_FILE = os.getenv("CAREER_STATE_FILE", "career_state.json")
 ALL_LOCATIONS = os.getenv("CAREER_ALL_LOCATIONS", "") == "1"  # 1 = also alert on roles outside India
+ALERT_ALL_CITIES = os.getenv("CAREER_ALERT_ALL_CITIES", "") == "1"  # 1 = Telegram alerts for every Indian city, not just Bengaluru
 MAX_ALERTS_PER_COMPANY = 6   # more than this in one run is sent as one digest message
 FAIL_ALERT_AFTER = 8         # consecutive failed runs before a "source is broken" alert (about 2.5 hours)
 PRUNE_AFTER_DAYS = 45
@@ -63,6 +65,15 @@ def location_matches(location: str) -> bool:
 
 def is_match(job: dict) -> bool:
     return title_matches(job.get("title", "")) and location_matches(job.get("location", ""))
+
+
+_ALERT_CITY = re.compile(r"\b(bengaluru|bangalore|remote)\b", re.I)
+
+
+def alert_wanted(job: dict) -> bool:
+    """Telegram alerts focus on Bengaluru (and remote India). Every matching role still goes to the sheet."""
+    loc = job.get("location", "")
+    return ALERT_ALL_CITIES or not loc or bool(_ALERT_CITY.search(loc)) or bool(re.search(r"\b\d+ locations?\b", loc, re.I))
 
 
 def is_stretch(title: str) -> bool:
@@ -382,12 +393,13 @@ def process_company(target, state, send=notifier.send_text, now=None):
     ts = (now or _now()).isoformat()
     seen = entry["seen"]
     baseline = not entry.get("initialized")
+    tracker.stage(name, source, [j for j in jobs if is_match(j)])
     new = [j for j in jobs if j["id"] not in seen]
-    new_match = [j for j in new if is_match(j)]
+    new_match = [j for j in new if is_match(j) and alert_wanted(j)]
 
     if baseline:
         ok = True
-        matching = [j for j in jobs if is_match(j)]
+        matching = [j for j in jobs if is_match(j) and alert_wanted(j)]
         if matching:
             ok = send(format_digest(name, matching, "currently open (baseline)"))
         if ok:
@@ -407,7 +419,7 @@ def process_company(target, state, send=notifier.send_text, now=None):
     delivered_ids = {j["id"] for j in delivered}
     for j in new:
         # A matching job whose alert failed stays unseen so the next run retries it.
-        if j["id"] in delivered_ids or not is_match(j):
+        if j["id"] in delivered_ids or not is_match(j) or not alert_wanted(j):
             seen[j["id"]] = ts
     entry["seen"] = _prune(seen, {j["id"] for j in jobs})
     return f"{name}: {source[0]}, {len(jobs)} jobs, {len(new)} new, {len(delivered)} alerted"
@@ -422,6 +434,10 @@ def run(only=None):
         log.append(process_company(target, state))
         time.sleep(0.5)
     save_state(state)
+    try:
+        log.extend(tracker.flush())
+    except Exception as exc:  # the sheet must never block alerts or state
+        log.append(f"tracker: FAILED ({exc})")
     return log
 
 
