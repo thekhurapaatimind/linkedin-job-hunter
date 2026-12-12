@@ -17,3 +17,10 @@ jobs:
           CAREER_STATE_FILE: /tmp/career_state_smoke.json
         run: |
           python career_watch.py --only Microsoft,Confluent,Google,Nutanix 2>&1 | grep -v Notifier
+      - name: Probe Microsoft eightfold limits
+        run: |
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36'
+          U='https://apply.careers.microsoft.com/api/pcsx/search?domain=microsoft.com&query=software%20engineer&location=India&start=0&sort_by=timestamp'
+          for i in 1 2 3; do curl -s -o /dev/null -m 25 -A "$UA" -D - -w "[HTTP %{http_code}]\n" "$U" | grep -i -E 'HTTP|retry|ratelimit|x-' | head -8; echo "-- try $i"; sleep 5; done
+          echo "== with Referer + Accept-Language"
+          curl -s -o /dev/null -m 25 -A "$UA" -H 'Referer: https://apply.careers.microsoft.com/careers' -H 'Accept-Language: en-US,en;q=0.9' -H 'Accept: application/json' -w "[HTTP %{http_code}]\n" "$U"
