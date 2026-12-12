@@ -173,8 +173,14 @@ def sync_company(book, company, source, jobs, budget):
             row[COL["Last Update"]] = _today()
             row[COL["Notes"]] = res["reason"] if res else ""
             new_rows.append(row)
-        elif res or min_y is not None:
+        else:
             r = key_row
+            if job.get("url") and not existing[COL["Job URL"]]:
+                updates.append({"range": f"J{r}", "values": [[job["url"]]]})
+            if not existing[COL["Location"]] and job.get("location"):
+                updates.append({"range": f"C{r}", "values": [[job["location"]]]})
+            if existing[COL["Notes"]].startswith("Seeded from Gmail; role no longer"):
+                updates.append({"range": f"M{r}", "values": [["Seeded from Gmail receipt"]]})
             if res and not existing[COL["Match Score"]]:
                 updates.append({"range": f"F{r}", "values": [[res["score"]]]})
                 if not existing[COL["Notes"]]:
@@ -249,7 +255,7 @@ def seed(book, path="tracker_seed.json"):
             row[COL["Job URL"]] = e.get("url", "")
             row[COL["First Seen"]] = e["applied_on"]
             row[COL["Last Update"]] = _today()
-            row[COL["Notes"]] = "Seeded from Gmail; role no longer in the live feed or not matched by the watcher"
+            row[COL["Notes"]] = "Seeded from Gmail receipt"
             _w(ws.append_rows, [row], value_input_option="USER_ENTERED")
     return len(rows)
 
