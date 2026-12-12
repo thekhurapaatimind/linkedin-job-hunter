@@ -441,7 +441,7 @@ def discover(only=None, verbose=False):
             print(f"{target['name']:16} {kind + ':' + arg:26} {len(jobs):>5} {len(matching):>6}  {status if status != 'ok' else sample}")
             if verbose:
                 for j in jobs:
-                    print(f"    - {j['title']} [{j['location']}] match={is_match(j)}")
+                    print(f"    - {j['title']} | {j['location']} | match={is_match(j)} | {j['url']}")
             if jobs:
                 break
         time.sleep(0.5)
