@@ -12,5 +12,6 @@ jobs:
         with: {python-version: '3.12'}
       - run: pip install -r requirements.txt
       - run: python career_watch.py --discover --verbose > roles.txt 2>&1; grep -c . roles.txt
+      - run: grep -E "^[A-Za-z]|match=True" roles.txt
       - uses: actions/upload-artifact@v4
         with: {name: roles, path: roles.txt}
