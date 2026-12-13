@@ -275,3 +275,14 @@ application can go in among the first few dozen. State lives in `career_state.js
 - First run per company sends one baseline digest of the roles already open, then only new roles.
 - Companies with no public feed are listed as `NOT MONITORED` in the run summary.
 - Dry check without state or alerts: run the workflow with mode `discover`, or `python career_watch.py --discover --verbose --only Rubrik`.
+
+### Career tracker (one tab per target company)
+
+`career_watch.py` now also writes every matching role into the Job Hunt Master Tracker spreadsheet, one tab per company
+(`tracker.py`). Columns: job id, title, location, Bangalore yes/no, minimum years, Claude match score, status, applied on,
+resume used, URL, first seen, last update, notes. Status is yours to edit (New, Shortlisted, Applied, Interview, Offer,
+Rejected, Closed, Skipped); Rejected and Closed rows show struck through. Existing rows are only ever filled in, never overwritten.
+
+- Telegram alerts now cover Bengaluru and remote India only; set repo variable `CAREER_ALERT_ALL_CITIES=1` for every Indian city. The sheet always gets all of them.
+- Match score and minimum years use Claude when the repo secret `ANTHROPIC_API_KEY` is set (model: variable `CAREER_SCORE_MODEL`, default `claude-sonnet-5-5`). Without it those cells stay blank (minimum years falls back to a text guess).
+- One-off seed from Gmail history: run the Career Page Watcher workflow with mode `seed-tracker`.

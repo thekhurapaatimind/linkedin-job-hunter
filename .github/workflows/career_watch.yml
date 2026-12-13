@@ -10,7 +10,7 @@ on:
         description: 'run = normal, discover = probe sources and print results only (no state, no alerts)'
         default: 'run'
         type: choice
-        options: [run, discover]
+        options: [run, discover, seed-tracker]
       only:
         description: 'Optional comma-separated company names (e.g. Rubrik,Stripe)'
         default: ''
@@ -27,6 +27,8 @@ jobs:
   watch:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      HAS_OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,20 +45,37 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Set up Node and Claude CLI
+        if: ${{ github.event.inputs.mode != 'discover' && github.event.inputs.mode != 'seed-tracker' && env.HAS_OAUTH == 'true' }}
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Seed tracker (one-off)
+        if: ${{ github.event.inputs.mode == 'seed-tracker' }}
+        env:
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+        run: python tracker.py --seed
+
       - name: Discover sources (dry run)
         if: ${{ github.event.inputs.mode == 'discover' }}
         run: python career_watch.py --discover --only "${{ github.event.inputs.only }}"
 
       - name: Watch career pages
-        if: ${{ github.event.inputs.mode != 'discover' }}
+        if: ${{ github.event.inputs.mode != 'discover' && github.event.inputs.mode != 'seed-tracker' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           CAREER_ALL_LOCATIONS: ${{ vars.CAREER_ALL_LOCATIONS }}
+          CAREER_ALERT_ALL_CITIES: ${{ vars.CAREER_ALERT_ALL_CITIES }}
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          CAREER_SCORE_MODEL: ${{ vars.CAREER_SCORE_MODEL }}
         run: python career_watch.py --only "${{ github.event.inputs.only }}"
 
       - name: Commit updated state
-        if: ${{ github.event.inputs.mode != 'discover' }}
+        if: ${{ github.event.inputs.mode != 'discover' && github.event.inputs.mode != 'seed-tracker' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

@@ -1,0 +1,272 @@
+{
+ "generated": "2026-12-13",
+ "note": "Seeded from Gmail receipts and rejection mails",
+ "applications": [
+  {
+   "applied_on": "2026-12-08",
+   "company": "Amazon",
+   "role": "SDE II, Ads AI Core Infra",
+   "ref": "10621188",
+   "status": "Rejected",
+   "status_date": "2026-12-10",
+   "source": "amazon.jobs",
+   "notes": "Gmail: 'Status update' mail says they will progress with other candidates"
+  },
+  {
+   "applied_on": "2026-12-09",
+   "company": "Amazon",
+   "role": "SDE II, Seller Fulfilment Tech (SFT)",
+   "ref": "10622945",
+   "status": "Rejected",
+   "status_date": "2026-12-10",
+   "source": "amazon.jobs",
+   "notes": "Gmail: 'Status update' mail says they will progress with other candidates"
+  },
+  {
+   "applied_on": "2026-12-09",
+   "company": "Amazon",
+   "role": "SDE, AFT External Fulfillment",
+   "ref": "10589197",
+   "status": "Rejected",
+   "status_date": "2026-12-10",
+   "source": "amazon.jobs",
+   "notes": "Gmail: 'Status update' mail says they will progress with other candidates"
+  },
+  {
+   "applied_on": "2026-12-09",
+   "company": "Amazon",
+   "role": "SDE, Amazon",
+   "ref": "10623362",
+   "status": "Rejected",
+   "status_date": "2026-12-10",
+   "source": "amazon.jobs",
+   "notes": "Gmail: 'Status update' mail says they will progress with other candidates"
+  },
+  {
+   "applied_on": "2026-12-09",
+   "company": "Amazon",
+   "role": "SDE, Vendor Experience",
+   "ref": "10622990",
+   "status": "Rejected",
+   "status_date": "2026-12-10",
+   "source": "amazon.jobs",
+   "notes": "Gmail: 'Status update' mail says they will progress with other candidates"
+  },
+  {
+   "applied_on": "2026-12-10",
+   "company": "Amazon",
+   "role": "SDE II, Central Shopping Experience, IES - Shopping aids and Trust",
+   "ref": "10618696",
+   "status": "Rejected",
+   "status_date": "2026-12-11",
+   "source": "amazon.jobs",
+   "notes": "Gmail: 'Status update' mail says they will progress with other candidates"
+  },
+  {
+   "applied_on": "2026-12-11",
+   "company": "Amazon",
+   "role": "SDE II, Infra Supply Chain Automation",
+   "ref": "10533782",
+   "status": "Rejected",
+   "status_date": "2026-12-12",
+   "source": "amazon.jobs",
+   "notes": "Gmail: 'Status update' mail says they will progress with other candidates"
+  },
+  {
+   "applied_on": "2026-12-09",
+   "company": "JioStar",
+   "role": "SDE II, Fullstack - GenAI",
+   "ref": "JR12682",
+   "status": "Applied",
+   "source": "Workday",
+   "notes": "Submitted 9 Dec"
+  },
+  {
+   "applied_on": "2026-12-09",
+   "company": "NetApp",
+   "role": "Software Engineer",
+   "ref": "Req 137199",
+   "status": "Applied",
+   "source": "SuccessFactors"
+  },
+  {
+   "applied_on": "2026-12-10",
+   "company": "Microsoft",
+   "role": "Software Engineer",
+   "ref": "200064824",
+   "location": "India",
+   "status": "Applied",
+   "source": "apply.careers.microsoft.com",
+   "notes": "Job number from the Gmail receipt; not the same posting as the watcher's SWE II rows"
+  },
+  {
+   "applied_on": "2026-12-10",
+   "company": "Coinbase",
+   "role": "Role not named in the receipt email",
+   "ref": "",
+   "status": "Applied",
+   "source": "Greenhouse",
+   "notes": "Receipt and security-code mails 10 Dec; open the Gmail thread for the role"
+  },
+  {
+   "applied_on": "2026-12-11",
+   "company": "Rippling",
+   "role": "Software Engineer II",
+   "ref": "670dc02c-d2d2-4c2d-b7a6-88ef67e342a4",
+   "match": "670dc02c-d2d2-4c2d-b7a6-88ef67e342a4",
+   "location": "Bengaluru",
+   "status": "Applied",
+   "source": "Rippling ATS"
+  },
+  {
+   "applied_on": "2026-12-11",
+   "company": "LinkedIn",
+   "role": "Software Engineer - Fullstack (HRIS)",
+   "ref": "",
+   "status": "Applied",
+   "source": "SmartRecruiters"
+  },
+  {
+   "applied_on": "2026-12-11",
+   "company": "LinkedIn",
+   "role": "Software Engineer - Integration Engineer",
+   "ref": "",
+   "status": "Applied",
+   "source": "SmartRecruiters"
+  },
+  {
+   "applied_on": "2026-12-12",
+   "company": "Databricks",
+   "role": "Software Engineer (Infrastructure)",
+   "ref": "8829029002",
+   "match": "8829029002",
+   "location": "Bengaluru, India",
+   "status": "Applied",
+   "source": "Greenhouse",
+   "resume": "Abhinav Yadav Databricks Software Engineer Infrastructure.pdf",
+   "notes": "Submitted via Claude, confirmation mail received"
+  },
+  {
+   "applied_on": "2026-12-12",
+   "company": "Snowflake",
+   "role": "Data Engineer",
+   "ref": "1af751fb-d53e-43b0-a3bc-6fcc4004cafb",
+   "match": "1af751fb-d53e-43b0-a3bc-6fcc4004cafb",
+   "location": "IN-Pune",
+   "status": "Applied",
+   "source": "Ashby",
+   "resume": "Abhinav_Yadav_Resume_ATS_v2.pdf (original, no dbt claimed)",
+   "notes": "Role lists dbt, which Abhinav has not used"
+  },
+  {
+   "applied_on": "2026-10-22",
+   "company": "Goldman Sachs",
+   "role": "Core Engineering L2, Associate Software Engineering (Bengaluru)",
+   "ref": "",
+   "status": "Draft",
+   "source": "Oracle Recruiting",
+   "next_action": "Finish or discard the saved draft (reminder mails 19 and 22 Oct)",
+   "notes": "Application was started, no submission receipt found"
+  },
+  {
+   "applied_on": "2026-11-04",
+   "company": "Hackajob",
+   "role": "5 matched roles awaiting response (Accenture, Sage and others)",
+   "ref": "",
+   "status": "New",
+   "source": "Hackajob",
+   "next_action": "Open Hackajob and accept or decline the matches",
+   "notes": "Profile created 2 Nov after the Naukri Fullstack application"
+  },
+  {
+   "applied_on": "2026-07-02",
+   "company": "D. E. Shaw",
+   "role": "Senior Member, Tech (Legal Tech), DES416",
+   "ref": "DES416",
+   "status": "Applied",
+   "source": "Naukri",
+   "notes": "Company inferred from the DES416 requisition prefix in the Naukri summary; verify"
+  },
+  {
+   "applied_on": "2026-09-01",
+   "company": "Naukri (various)",
+   "role": "Backend Developer - Java (Senior Software Engineer I/II)",
+   "ref": "",
+   "status": "Applied",
+   "source": "Naukri",
+   "notes": "1 application(s) in that day's Naukri summary; titles after the first are in the Gmail thread. No recruiter reply seen"
+  },
+  {
+   "applied_on": "2026-09-17",
+   "company": "Naukri (various)",
+   "role": "Full Stack / Backend Engineer (Scoresoftlabs) and 1 more",
+   "ref": "",
+   "status": "Applied",
+   "source": "Naukri",
+   "notes": "2 application(s) in that day's Naukri summary; titles after the first are in the Gmail thread. No recruiter reply seen"
+  },
+  {
+   "applied_on": "2026-09-23",
+   "company": "Naukri (various)",
+   "role": "Software Engineer (via Hackajob)",
+   "ref": "",
+   "status": "Applied",
+   "source": "Naukri",
+   "notes": "1 application(s) in that day's Naukri summary; titles after the first are in the Gmail thread. No recruiter reply seen"
+  },
+  {
+   "applied_on": "2026-10-19",
+   "company": "Naukri (various)",
+   "role": "Software Development Engineer (SDE) and 3 more",
+   "ref": "",
+   "status": "Applied",
+   "source": "Naukri",
+   "notes": "4 application(s) in that day's Naukri summary; titles after the first are in the Gmail thread. No recruiter reply seen"
+  },
+  {
+   "applied_on": "2026-10-20",
+   "company": "Naukri (various)",
+   "role": "Fullstack Developer (via Hackajob) and 2 more",
+   "ref": "",
+   "status": "Applied",
+   "source": "Naukri",
+   "notes": "3 application(s) in that day's Naukri summary; titles after the first are in the Gmail thread. No recruiter reply seen"
+  },
+  {
+   "applied_on": "2026-10-22",
+   "company": "Naukri (various)",
+   "role": "Back End Engineer (Talentstream)",
+   "ref": "",
+   "status": "Applied",
+   "source": "Naukri",
+   "notes": "1 application(s) in that day's Naukri summary; titles after the first are in the Gmail thread. No recruiter reply seen"
+  },
+  {
+   "applied_on": "2026-10-25",
+   "company": "Naukri (various)",
+   "role": "Lead Backend Developer (Talentstream) and 1 more",
+   "ref": "",
+   "status": "Applied",
+   "source": "Naukri",
+   "notes": "2 application(s) in that day's Naukri summary; titles after the first are in the Gmail thread. No recruiter reply seen"
+  },
+  {
+   "applied_on": "2026-12-07",
+   "company": "Naukri (various)",
+   "role": "Role at a global fintech organisation (client hiring)",
+   "ref": "",
+   "status": "Applied",
+   "source": "Naukri",
+   "notes": "1 application(s) in that day's Naukri summary; titles after the first are in the Gmail thread. No recruiter reply seen"
+  },
+  {
+   "applied_on": "2026-12-09",
+   "company": "Naukri (various)",
+   "role": "Software Development Engineer and 2 more",
+   "ref": "",
+   "status": "Applied",
+   "source": "Naukri",
+   "notes": "3 application(s) in that day's Naukri summary; titles after the first are in the Gmail thread. No recruiter reply seen"
+  }
+ ]
+}
