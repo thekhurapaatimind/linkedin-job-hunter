@@ -1,0 +1,48 @@
+name: Score backlog
+
+# One-off: fills the Match Score for every sheet row that has none yet (company by company).
+on:
+  workflow_dispatch:
+    inputs:
+      per_company:
+        description: 'Max rows to score per company'
+        default: '60'
+      only:
+        description: 'Comma-separated company names (blank = all)'
+        default: ''
+
+concurrency:
+  group: score-backlog
+  cancel-in-progress: false
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      HAS_OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e .
+      - uses: actions/setup-node@v4
+        if: ${{ env.HAS_OAUTH == 'true' }}
+        with:
+          node-version: '20'
+      - name: Install Claude CLI
+        if: ${{ env.HAS_OAUTH == 'true' }}
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Score rows without a Match Score
+        env:
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CAREER_SCORE_MODEL: ${{ vars.CAREER_SCORE_MODEL }}
+        run: |
+          python -m jobhunter tracker --score-backlog --per-company "${{ github.event.inputs.per_company }}" \
+            --only "${{ github.event.inputs.only }}" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -30,6 +30,9 @@ def _parser() -> argparse.ArgumentParser:
     tracker = sub.add_parser("tracker", help="career tracker spreadsheet")
     tracker.add_argument("--setup", action="store_true", help="create the tabs and formatting")
     tracker.add_argument("--seed", action="store_true", help="load past applications from the seed file")
+    tracker.add_argument("--score-backlog", action="store_true", help="score every row that has no Match Score yet")
+    tracker.add_argument("--per-company", type=int, default=60, help="max rows to score per company (default 60)")
+    tracker.add_argument("--only", default="", help="comma-separated company names")
     return p
 
 
@@ -58,6 +61,10 @@ def main(argv: Optional[List[str]] = None, settings: Optional[Settings] = None) 
         if not tracker.gateway.book():
             print("No Google credentials or GOOGLE_SHEET_ID; nothing to do.")
             return 1
+        if args.score_backlog:
+            for line in app.score_backlog(args.per_company, [c for c in args.only.split(",") if c.strip()]):
+                print(line)
+            return 0
         tracker.setup(TARGETS)
         if args.seed:
             print(f"seeded {tracker.seed(s.tracker_seed_path, TARGETS)} new log rows")

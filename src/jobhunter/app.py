@@ -22,6 +22,7 @@ from jobhunter.pipelines.career_watch import CareerWatchPipeline
 from jobhunter.pipelines.job_hunt import JobHuntPipeline
 from jobhunter.pipelines.post_hunt import PostHuntPipeline
 from jobhunter.screening.role_matcher import RoleMatcher
+from jobhunter.sources.base import SourceFactory
 from jobhunter.screening.rules import CompanyBlocklistRule, ScreeningChain
 from jobhunter.sinks.base import Sink, SinkGroup
 from jobhunter.sinks.google_sheets import SheetJobSink, SheetPostSink, SheetsGateway
@@ -60,6 +61,24 @@ class App:
 
     def tracker(self) -> CareerTracker:
         return CareerTracker(self.sheets, MatchScorer(scoring_llm(self.s), ABHINAV), self.s.score_max_per_run)
+
+    def score_backlog(self, per_company: int, only: Optional[Iterable[str]] = None) -> List[str]:
+        """One-off: score every sheet row that still has no Match Score, company by company (no alerts, no state)."""
+        wanted = {n.lower() for n in only or ()}
+        matcher = RoleMatcher(self.s.all_locations, self.s.alert_all_cities)
+        tracker, log = self.tracker(), []
+        tracker.score_budget = per_company
+        for company in TARGETS:
+            if not company.monitored or (wanted and company.name.lower() not in wanted):
+                continue
+            try:
+                source, jobs = company.open_roles(lambda spec: SourceFactory.create(spec, self.http))
+            except Exception as exc:  # noqa: BLE001 - one company must not stop the rest
+                log.append(f"{company.name}: source failed ({exc})")
+                continue
+            tracker.stage(company.name, source, [j for j in jobs if matcher.matches(j)])
+            log += tracker.flush()
+        return log
 
     def career_watch(self, only: Optional[Iterable[str]] = None) -> CareerWatchPipeline:
         wanted = {n.lower() for n in only or ()}
