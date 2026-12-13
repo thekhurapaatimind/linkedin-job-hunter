@@ -45,11 +45,12 @@ jobs:
         with:
           python-version: '3.12'
           cache: 'pip'
+          cache-dependency-path: pyproject.toml
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -e .
 
       - name: Set up Node and Claude CLI
         if: ${{ github.event.inputs.mode != 'discover' && github.event.inputs.mode != 'seed-tracker' && env.HAS_OAUTH == 'true' }}
@@ -60,11 +61,11 @@ jobs:
         env:
           GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
           GOOGLE_CREDS_JSON: ${{ secrets.GOOGLE_CREDS_JSON }}
-        run: python tracker.py --seed
+        run: python -m jobhunter tracker --seed
 
       - name: Discover sources (dry run)
         if: ${{ github.event.inputs.mode == 'discover' }}
-        run: python career_watch.py --discover --only "${{ github.event.inputs.only }}"
+        run: python -m jobhunter watch --discover --only "${{ github.event.inputs.only }}"
 
       - name: Watch career pages
         if: ${{ github.event.inputs.mode != 'discover' && github.event.inputs.mode != 'seed-tracker' }}
@@ -86,7 +87,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           commit_state() {
-            git add career_state.json
+            # only main may push state; a run on a feature branch would otherwise push the branch to main
+            [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "Not on main: state not pushed"; return 0; }
+            git add data/career_state.json
             if git diff --staged --quiet; then return 0; fi
             git commit -qm "chore: career watcher state [skip ci]"
             for i in 1 2 3; do
@@ -94,11 +97,11 @@ jobs:
               git rebase --abort 2>/dev/null || true
               sleep $((i * 5))
             done
-            echo "::warning::Could not push career_state.json"
+            echo "::warning::Could not push data/career_state.json"
           }
           start=$(date +%s)
           while true; do
-            python career_watch.py --only "$ONLY" || echo "::warning::watch pass failed"
+            python -m jobhunter watch --only "$ONLY" || echo "::warning::watch pass failed"
             commit_state
             [ "$LOOP" = "true" ] || exit 0
             # stop ~25 min before the 345 min job limit so the next run can take over
