@@ -2,8 +2,8 @@ name: Career Page Watcher
 
 on:
   schedule:
-    # Every 20 minutes. GitHub may delay scheduled runs by a few minutes under load.
-    - cron: '*/20 * * * *'
+    # Backstop only: starts a self-looping run (every 20 min) if none is alive. GitHub delays and skips cron runs.
+    - cron: '7 */3 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -14,9 +14,15 @@ on:
       only:
         description: 'Optional comma-separated company names (e.g. Rubrik,Stripe)'
         default: ''
+      loop:
+        description: 'true = keep running every 20 min for ~5.5h, then restart itself'
+        default: 'false'
+        type: choice
+        options: ['false', 'true']
 
 permissions:
   contents: write
+  actions: write
 
 # Overlapping runs would both write career_state.json.
 concurrency:
@@ -26,7 +32,7 @@ concurrency:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 345
     env:
       HAS_OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
@@ -72,19 +78,36 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           CAREER_SCORE_MODEL: ${{ vars.CAREER_SCORE_MODEL }}
-        run: python career_watch.py --only "${{ github.event.inputs.only }}"
-
-      - name: Commit updated state
-        if: ${{ github.event.inputs.mode != 'discover' && github.event.inputs.mode != 'seed-tracker' }}
+          ONLY: ${{ github.event.inputs.only }}
+          # GitHub's cron is best-effort and fires only every few hours on quiet repos, so a scheduled or
+          # looping run stays alive and repeats the watch every 20 minutes itself.
+          LOOP: ${{ github.event_name == 'schedule' || github.event.inputs.loop == 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add career_state.json
-          if git diff --staged --quiet; then echo "No state changes"; exit 0; fi
-          git commit -m "chore: career watcher state [skip ci]"
-          for i in 1 2 3; do
-            git pull --rebase --autostash origin main && git push origin HEAD:main && exit 0
-            git rebase --abort 2>/dev/null || true
-            sleep $((i * 5))
+          commit_state() {
+            git add career_state.json
+            if git diff --staged --quiet; then return 0; fi
+            git commit -qm "chore: career watcher state [skip ci]"
+            for i in 1 2 3; do
+              git pull -q --rebase --autostash origin main && git push -q origin HEAD:main && return 0
+              git rebase --abort 2>/dev/null || true
+              sleep $((i * 5))
+            done
+            echo "::warning::Could not push career_state.json"
+          }
+          start=$(date +%s)
+          while true; do
+            python career_watch.py --only "$ONLY" || echo "::warning::watch pass failed"
+            commit_state
+            [ "$LOOP" = "true" ] || exit 0
+            # stop ~25 min before the 345 min job limit so the next run can take over
+            [ $(( $(date +%s) - start )) -ge $(( 315 * 60 )) ] && break
+            sleep 1200
           done
-          echo "::error::Could not push career_state.json after 3 attempts"; exit 1
+
+      - name: Start the next looping run
+        if: ${{ always() && (github.event_name == 'schedule' || github.event.inputs.loop == 'true') }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run career_watch.yml --ref main -f loop=true
