@@ -64,6 +64,130 @@ src/jobhunter/
 └── pipelines/              Pipeline template + job hunt, post hunt, career watch
 ```
 
+## Class diagram
+
+The main abstractions and who implements or uses them. Dashed arrows are "depends on"; hollow-triangle arrows are
+"implements / extends". `App` (the composition root) is the only class that knows the concrete types.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class JobSource {
+        <<abstract>>
+        +fetch_jobs() List~Job~
+        #_fetch() List~Job~*
+        +description(job) str
+    }
+    class SourceFactory {
+        +register(kind)$
+        +create(spec, http)$ JobSource
+    }
+    class Company {
+        +name
+        +sources
+        +open_roles(build, preferred) List~Job~
+    }
+    JobSource <|-- GreenhouseSource
+    JobSource <|-- LeverSource
+    JobSource <|-- AshbySource
+    JobSource <|-- WorkdaySource
+    JobSource <|-- JobviteSource
+    JobSource <|-- RipplingSource
+    JobSource <|-- EightfoldSource
+    JobSource <|-- AtlassianSource
+    JobSource <|-- MicrosoftSource
+    JobSource <|-- GoogleSource
+    JobSource <|-- DEShawSource
+    SourceFactory ..> JobSource : creates by kind
+    Company ..> SourceFactory : builds sources in order
+
+    class ScreeningRule {
+        <<abstract>>
+        +check(role) Rejection
+        #reason(role) str*
+    }
+    class ScreeningChain {
+        +first_rejection(role) Rejection
+    }
+    ScreeningRule <|-- TitleRule
+    ScreeningRule <|-- CompanyBlocklistRule
+    ScreeningRule <|-- ExperienceRule
+    ScreeningChain o-- ScreeningRule
+
+    class LLMClient {
+        <<abstract>>
+        +complete_json(prompt) dict*
+    }
+    LLMClient <|-- OpenAICompatibleModel
+    LLMClient <|-- ClaudeCliClient
+    LLMClient <|-- AnthropicApiClient
+    LLMClient <|-- FallbackLLM
+    FallbackLLM o-- LLMClient
+
+    class Notifier {
+        <<abstract>>
+        +send(text) bool*
+    }
+    Notifier <|-- TelegramNotifier
+    Notifier <|-- RecordingNotifier
+
+    class Sink~T~ {
+        <<abstract>>
+        +publish(item, result)*
+    }
+    Sink <|-- SheetJobSink
+    Sink <|-- SheetPostSink
+    Sink <|-- NotionJobSink
+    Sink <|-- SinkGroup
+    SinkGroup o-- Sink
+
+    class PostSource {
+        <<abstract>>
+    }
+    PostSource <|-- WebSearchPostSource
+    PostSource <|-- BrowserPostSource
+
+    class Pipeline~T~ {
+        <<abstract>>
+        +run() int
+        +setup()
+        +items() Iterable~T~*
+        +process(item)*
+        +finish() int
+    }
+    Pipeline <|-- JobHuntPipeline
+    Pipeline <|-- PostHuntPipeline
+    Pipeline <|-- CareerWatchPipeline
+
+    JobHuntPipeline ..> LinkedInJobBoard
+    JobHuntPipeline ..> ScreeningChain
+    JobHuntPipeline ..> JobEvaluator
+    JobHuntPipeline ..> Notifier
+    JobHuntPipeline ..> Sink
+    PostHuntPipeline ..> PostSource
+    PostHuntPipeline ..> PostEvaluator
+    PostHuntPipeline ..> Notifier
+    PostHuntPipeline ..> Sink
+    CareerWatchPipeline ..> Company
+    CareerWatchPipeline ..> RoleMatcher
+    CareerWatchPipeline ..> CareerTracker
+    CareerWatchPipeline ..> Notifier
+    JobEvaluator ..> LLMClient
+    PostEvaluator ..> LLMClient
+    MatchScorer ..> LLMClient
+    CareerTracker ..> MatchScorer
+
+    class App {
+        <<composition root>>
+        +job_hunt()
+        +post_hunt(min_score)
+        +career_watch(only)
+        +tracker()
+    }
+    App ..> Pipeline : wires concrete classes
+```
+
 ## Design patterns and principles used
 
 | Pattern / principle | Where | Why it is there |
