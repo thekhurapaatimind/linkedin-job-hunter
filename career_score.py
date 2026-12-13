@@ -1,12 +1,15 @@
 """Job description fetch + Claude match scoring for the career tracker.
 
-Needs ANTHROPIC_API_KEY (repo secret). Without it, scoring is skipped and only a regex guess of the
+Needs CLAUDE_CODE_OAUTH_TOKEN (uses a Claude subscription via the claude CLI) or ANTHROPIC_API_KEY
+(billed API credits). Without either, scoring is skipped and only a regex guess of the
 minimum years of experience is filled in. Model is configurable with CAREER_SCORE_MODEL.
 """
 import html
 import json
 import os
 import re
+import shutil
+import subprocess
 
 import requests
 
@@ -14,6 +17,7 @@ from career_profile import PROFILE
 
 MODEL = os.getenv("CAREER_SCORE_MODEL", "claude-sonnet-5-5")
 API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+OAUTH_TOKEN = os.getenv("CLAUDE_CODE_OAUTH_TOKEN", "")
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"}
 _YEARS = re.compile(r"(\d{1,2})\s*(?:\+|plus)?\s*(?:-|–|to)?\s*(\d{1,2})?\s*\+?\s*(?:years|yrs)", re.I)
 
@@ -70,21 +74,38 @@ Scoring: 80+ means apply now. Judge only on verified skills; missing core stack 
 If minimum years is 5 or more, score at most 65."""
 
 
+def _parse(text: str):
+    data = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
+    return {"min_years": data.get("min_years"), "score": int(data.get("score")), "reason": str(data.get("reason", ""))[:160]}
+
+
+def _via_cli(prompt: str) -> str:
+    env = {**os.environ, "CLAUDE_CODE_OAUTH_TOKEN": OAUTH_TOKEN}
+    env.pop("ANTHROPIC_API_KEY", None)  # make sure the subscription token is the credential used
+    out = subprocess.run(["claude", "-p", prompt, "--model", MODEL, "--output-format", "text"],
+                         capture_output=True, text=True, timeout=120, env=env)
+    if out.returncode != 0:
+        raise RuntimeError((out.stderr or out.stdout)[:200])
+    return out.stdout
+
+
+def _via_api(prompt: str) -> str:
+    body = {"model": MODEL, "max_tokens": 300, "messages": [{"role": "user", "content": prompt}]}
+    r = requests.post("https://api.anthropic.com/v1/messages", json=body, timeout=60,
+                      headers={"x-api-key": API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+    r.raise_for_status()
+    return "".join(b.get("text", "") for b in r.json().get("content", []))
+
+
 def score(company: str, job: dict, jd: str):
-    """Returns {"min_years", "score", "reason"} or None when no key is set or the call fails."""
-    if not API_KEY or not jd:
+    """Returns {"min_years", "score", "reason"} or None when no credential is set or the call fails."""
+    use_cli = bool(OAUTH_TOKEN) and shutil.which("claude") is not None
+    if not jd or not (use_cli or API_KEY):
         return None
-    body = {"model": MODEL, "max_tokens": 300,
-            "messages": [{"role": "user", "content": PROMPT.format(
-                profile=PROFILE, company=company, title=job.get("title", ""),
-                location=job.get("location", ""), jd=jd[:9000])}]}
+    prompt = PROMPT.format(profile=PROFILE, company=company, title=job.get("title", ""),
+                           location=job.get("location", ""), jd=jd[:9000])
     try:
-        r = requests.post("https://api.anthropic.com/v1/messages", json=body, timeout=60,
-                          headers={"x-api-key": API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json"})
-        r.raise_for_status()
-        text = "".join(b.get("text", "") for b in r.json().get("content", []))
-        data = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
-        return {"min_years": data.get("min_years"), "score": int(data.get("score")), "reason": str(data.get("reason", ""))[:160]}
+        return _parse(_via_cli(prompt) if use_cli else _via_api(prompt))
     except Exception as exc:
         print(f"[Score] {company} / {job.get('title')}: {exc}")
         return None
