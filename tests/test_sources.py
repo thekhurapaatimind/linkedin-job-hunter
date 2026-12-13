@@ -1,0 +1,66 @@
+import pytest
+
+from fakes import FakeHttp, StubSource, job
+from jobhunter.companies.company import Company, company
+from jobhunter.core.errors import SourceUnavailable
+from jobhunter.core.models import Job
+from jobhunter.sources import SourceFactory, SourceSpec
+from jobhunter.sources.ats import AshbySource, GreenhouseSource, LeverSource
+from jobhunter.sources.base import JobSource
+
+
+def test_factory_creates_registered_kinds():
+    src = SourceFactory.create(SourceSpec("greenhouse", "stripe"), http=None)
+    assert isinstance(src, GreenhouseSource) and src.arg == "stripe" and src.kind == "greenhouse"
+    assert {"greenhouse", "lever", "ashby", "workday", "deshaw"} <= set(SourceFactory.kinds())
+
+
+def test_factory_rejects_unknown_and_duplicate_kinds():
+    with pytest.raises(ValueError):
+        SourceFactory.create(SourceSpec("nope"), http=None)
+    with pytest.raises(ValueError):
+        SourceFactory.register("greenhouse")(type("Dup", (JobSource,), {"_fetch": lambda self: []}))
+
+
+def test_parsers_with_sample_payloads():
+    gh = GreenhouseSource("x", FakeHttp({"https://boards-api": {"jobs": [
+        {"id": 5, "title": "SWE", "location": {"name": "Pune"}, "absolute_url": "u"}]}}))
+    assert gh.fetch_jobs()[0] == Job("5", "SWE", "Pune", "u")
+    lever = LeverSource("x", FakeHttp({"https://api.lever.co": [
+        {"id": "abc", "text": "SWE", "categories": {"location": "Bengaluru"}, "hostedUrl": "u"}]}))
+    assert lever.fetch_jobs()[0].id == "abc"
+    ashby = AshbySource("x", FakeHttp({"https://api.ashbyhq.com": {"jobs": [
+        {"id": "z", "title": "SWE", "location": "Bengaluru", "jobUrl": "u", "secondaryLocations": [{"location": "Pune"}],
+         "descriptionPlain": "3+ years of experience"}]}}))
+    jobs = ashby.fetch_jobs()
+    assert "Pune" in jobs[0].location
+    assert ashby.description(jobs[0]) == "3+ years of experience"
+
+
+def test_fetch_normalises_whitespace():
+    src = StubSource(script=[[Job("1", " SWE\n II ", "Bangalore,\n  India", "u")]])
+    j = src.fetch_jobs()[0]
+    assert j.title == "SWE II" and j.location == "Bangalore, India"
+
+
+def test_base_source_has_no_description():
+    assert StubSource(script=[[]]).description(job(1)) == ""
+
+
+def test_company_falls_through_to_next_working_source():
+    c = company("A", ("lever", "bad"), ("ashby", "good"))
+    built = {"bad": StubSource("bad", script=[None]), "good": StubSource("good", script=[[job(1)]])}
+    src, jobs = c.open_roles(lambda spec: built[spec.arg])
+    assert src.arg == "good" and len(jobs) == 1
+
+
+def test_company_tries_remembered_source_first():
+    c = company("A", ("lever", "a"), ("ashby", "b"))
+    assert c.ordered_sources(SourceSpec("ashby", "b"))[0] == SourceSpec("ashby", "b")
+
+
+def test_company_with_no_working_source_raises():
+    c = company("A", ("lever", "a"))
+    with pytest.raises(SourceUnavailable):
+        c.open_roles(lambda spec: StubSource(script=[[]]))
+    assert not Company("Uber").monitored

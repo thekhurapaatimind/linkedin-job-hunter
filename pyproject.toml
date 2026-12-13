@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jobhunter"
+version = "2.0.0"
+description = "Finds fitting jobs early (LinkedIn, hiring posts, company career pages), scores them with an LLM and routes the good ones to Telegram and a tracker sheet."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+    "python-dotenv>=1.0",
+    "openai>=1.12",
+    "gspread>=6.0",
+    "notion-client>=2.2.1",
+]
+
+[project.optional-dependencies]
+posts = ["playwright>=1.42"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+jobhunter = "jobhunter.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
