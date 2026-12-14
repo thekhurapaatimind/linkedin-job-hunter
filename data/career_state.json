@@ -492,7 +492,7 @@
    ]
   },
   "Confluent": {
-   "fails": 29,
+   "fails": 30,
    "seen": {}
   },
   "D. E. Shaw": {
@@ -1463,7 +1463,7 @@
    ]
   },
   "Microsoft": {
-   "fails": 1,
+   "fails": 0,
    "initialized": true,
    "seen": {
     "1970393556913319": "2026-12-12T21:13:13.539972+00:00",
