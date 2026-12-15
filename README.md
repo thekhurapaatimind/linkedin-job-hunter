@@ -238,7 +238,7 @@ Candidate profiles live in `config/candidates.py`; target companies in `companie
 |---|---|---|
 | `hunt.yml` | every 4 h | `python -m jobhunter hunt` |
 | `post_hunt.yml` | every 4 h | `python -m jobhunter posts --min-score 70` |
-| `career_watch.yml` | self-looping every 20 min (cron every 3 h is only a backstop) | `python -m jobhunter watch` |
+| `career_watch.yml` | self-looping every 90 min (cron every 3 h is only a backstop) | `python -m jobhunter watch` |
 | `tests.yml` | every push and PR | lint and `pytest` |
 
 Each run commits its state file back to `main`, so the next run knows what it has already seen.
