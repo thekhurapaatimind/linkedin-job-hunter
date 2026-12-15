@@ -90,3 +90,42 @@ def test_seed_file_is_well_formed():
     for e in data["applications"]:
         assert {"applied_on", "company", "role", "status"} <= set(e)
     assert sum(1 for e in data["applications"] if e["status"] == "Rejected") == 7
+
+
+def _row(**kw):
+    row = [""] * 13
+    for name, value in kw.items():
+        row[COL[name.replace("_", " ")]] = value
+    return row
+
+
+def test_triage_policy_shortlists_skips_and_ignores():
+    from jobhunter.tracker.triage import TriagePolicy
+    policy, applied = TriagePolicy(), {("acme", "backend engineer")}
+    ok = _row(Status="New", Job_Title="Software Engineer", Location="Bengaluru, India", Bangalore="Yes",
+              Match_Score="80", **{"Min_Exp_(yrs)": "2"})
+    assert policy.decide(ok, applied, "Acme")[0] == "Shortlisted"
+    low = _row(Status="New", Match_Score="45", Bangalore="Yes")
+    assert policy.decide(low, applied, "Acme")[0] == "Skipped"
+    senior = _row(Status="New", Match_Score="90", Bangalore="Yes", **{"Min_Exp_(yrs)": "6"})
+    assert policy.decide(senior, applied, "Acme")[0] == "Skipped"
+    abroad = _row(Status="New", Match_Score="90", Location="Seattle, USA", Bangalore="No")
+    assert policy.decide(abroad, applied, "Acme")[0] == "Skipped"
+    remote = _row(Status="New", Match_Score="70", Location="Remote - India", Bangalore="No")
+    assert policy.decide(remote, applied, "Acme")[0] == "Shortlisted"
+    # unscored, already applied, or not New: left alone
+    assert policy.decide(_row(Status="New", Bangalore="Yes"), applied, "Acme") is None
+    dup = _row(Status="New", Job_Title="Backend Engineer", Match_Score="90", Bangalore="Yes")
+    assert policy.decide(dup, applied, "Acme") is None
+    assert policy.decide(_row(Status="Applied", Match_Score="90", Bangalore="Yes"), applied, "Acme") is None
+
+
+def test_flush_triages_scored_rows_in_the_sheet():
+    gw = FakeGateway()
+    tracker = CareerTracker(gw, MatchScorer(ScriptedLLM({"score": 82, "min_years": 2, "reason": "fit"}), ABHINAV))
+    jobs = [Job("1", "Software Engineer", "Bengaluru", "https://x/1")]
+    tracker.stage("Acme", DescribedSource(script=[jobs]), jobs)
+    log = tracker.flush()
+    row = gw.book().tabs["Acme"].rows[1]
+    assert row[COL["Status"]] == "Shortlisted" and row[COL["Notes"]].startswith("Queued to apply")
+    assert any("1 shortlisted" in line for line in log)

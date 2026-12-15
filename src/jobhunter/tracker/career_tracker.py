@@ -20,6 +20,7 @@ from jobhunter.sinks.google_sheets import SheetsGateway
 from jobhunter.sources.base import JobSource
 from jobhunter.tracker.layout import (COL, HEADERS, LOG_HEADERS, LOG_TAB, company_tab_format, letter,
                                       log_tab_format)
+from jobhunter.tracker.triage import FINISHED, TriagePolicy
 
 _BLR = re.compile(r"\b(bengaluru|bangalore)\b", re.I)
 _SEED_PLACEHOLDER = "Seeded from Gmail; role no longer"
@@ -40,8 +41,10 @@ class _Staged:
 
 
 class CareerTracker:
-    def __init__(self, gateway: SheetsGateway, scorer: MatchScorer, score_budget: int = 20):
+    def __init__(self, gateway: SheetsGateway, scorer: MatchScorer, score_budget: int = 20,
+                 policy: Optional[TriagePolicy] = None):
         self.gateway = gateway
+        self.policy = policy or TriagePolicy()
         self.scorer = scorer
         self.score_budget = score_budget
         self._staged: Dict[str, _Staged] = {}
@@ -99,7 +102,38 @@ class CareerTracker:
                 log.append(f"tracker {company}: {added} new rows, {scored} scored")
             except Exception as exc:  # noqa: BLE001 - one company must not stop the rest
                 log.append(f"tracker {company}: FAILED ({exc})")
+        names = list(self._staged)
         self._staged.clear()
+        log += self.triage(names)
+        return log
+
+    def triage(self, companies: Iterable[str]) -> List[str]:
+        """Shortlists or skips scored ``New`` rows (see ``TriagePolicy``); one read and one write per tab."""
+        applied = {(r[1].strip().lower(), r[2].strip().lower())
+                   for r in self.gateway.call(self.log_tab().get_all_values)[1:]
+                   if len(r) > 4 and r[4].strip().lower() in FINISHED}
+        log = []
+        for company in companies:
+            try:
+                ws = self.company_tab(company)
+                updates, queued, skipped = [], 0, 0
+                for i, row in enumerate(self.gateway.call(ws.get_all_values)[1:], start=2):
+                    row = _pad(row)
+                    decision = self.policy.decide(row, applied, company)
+                    if decision is None:
+                        continue
+                    status, note = decision
+                    queued += status == "Shortlisted"
+                    skipped += status == "Skipped"
+                    old = row[COL["Notes"]]
+                    updates += [{"range": f"{letter('Status')}{i}", "values": [[status]]},
+                                {"range": f"{letter('Last Update')}{i}", "values": [[_today()]]},
+                                {"range": f"{letter('Notes')}{i}", "values": [[f"{note}. {old}" if old else note]]}]
+                if updates:
+                    self.gateway.call(ws.batch_update, updates, value_input_option="USER_ENTERED")
+                    log.append(f"triage {company}: {queued} shortlisted, {skipped} skipped")
+            except Exception as exc:  # noqa: BLE001 - one tab must not stop the rest
+                log.append(f"triage {company}: FAILED ({exc})")
         return log
 
     def _score(self, company: str, source: JobSource, job: Job) -> Tuple[Optional[MatchScore], Optional[int]]:

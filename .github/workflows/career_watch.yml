@@ -2,7 +2,7 @@ name: Career Page Watcher
 
 on:
   schedule:
-    # Backstop only: starts a self-looping run (every 20 min) if none is alive. GitHub delays and skips cron runs.
+    # Backstop only: starts a self-looping run (every 90 min) if none is alive. GitHub delays and skips cron runs.
     - cron: '7 */3 * * *'
   workflow_dispatch:
     inputs:
@@ -15,7 +15,7 @@ on:
         description: 'Optional comma-separated company names (e.g. Rubrik,Stripe)'
         default: ''
       loop:
-        description: 'true = keep running every 20 min for ~5.5h, then restart itself'
+        description: 'true = keep running every 90 min for ~5.5h, then restart itself'
         default: 'false'
         type: choice
         options: ['false', 'true']
@@ -81,7 +81,7 @@ jobs:
           CAREER_SCORE_MODEL: ${{ vars.CAREER_SCORE_MODEL }}
           ONLY: ${{ github.event.inputs.only }}
           # GitHub's cron is best-effort and fires only every few hours on quiet repos, so a scheduled or
-          # looping run stays alive and repeats the watch every 20 minutes itself.
+          # looping run stays alive and repeats the watch every 90 minutes itself.
           LOOP: ${{ github.event_name == 'schedule' || github.event.inputs.loop == 'true' }}
         run: |
           git config user.name "github-actions[bot]"
@@ -106,7 +106,7 @@ jobs:
             [ "$LOOP" = "true" ] || exit 0
             # stop ~25 min before the 345 min job limit so the next run can take over
             [ $(( $(date +%s) - start )) -ge $(( 315 * 60 )) ] && break
-            sleep 1200
+            sleep 5400
           done
 
       - name: Start the next looping run
