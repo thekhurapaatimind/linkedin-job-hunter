@@ -2,8 +2,9 @@ name: Career Page Watcher
 
 on:
   schedule:
-    # Backstop only: starts a self-looping run (every 90 min) if none is alive. GitHub delays and skips cron runs.
-    - cron: '7 */3 * * *'
+    # Backstop only: starts a self-looping run (every 2 h) if none is alive. GitHub delays and skips cron runs.
+    # UTC times = 06:07, 09:07, 12:07, 15:07, 18:07, 21:07 IST. Nothing is started between 00:00 and 06:00 IST.
+    - cron: '37 0,3,6,9,12,15 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -15,7 +16,7 @@ on:
         description: 'Optional comma-separated company names (e.g. Rubrik,Stripe)'
         default: ''
       loop:
-        description: 'true = keep running every 90 min for ~5.5h, then restart itself'
+        description: 'true = keep running every 2 h (06:00-24:00 IST only) for ~5.5h, then restart itself'
         default: 'false'
         type: choice
         options: ['false', 'true']
@@ -68,6 +69,7 @@ jobs:
         run: python -m jobhunter watch --discover --only "${{ github.event.inputs.only }}"
 
       - name: Watch career pages
+        id: watch
         if: ${{ github.event.inputs.mode != 'discover' && github.event.inputs.mode != 'seed-tracker' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -81,7 +83,7 @@ jobs:
           CAREER_SCORE_MODEL: ${{ vars.CAREER_SCORE_MODEL }}
           ONLY: ${{ github.event.inputs.only }}
           # GitHub's cron is best-effort and fires only every few hours on quiet repos, so a scheduled or
-          # looping run stays alive and repeats the watch every 90 minutes itself.
+          # looping run stays alive and repeats the watch every 2 hours itself (not between 00:00 and 06:00 IST).
           LOOP: ${{ github.event_name == 'schedule' || github.event.inputs.loop == 'true' }}
         run: |
           git config user.name "github-actions[bot]"
@@ -101,16 +103,20 @@ jobs:
           }
           start=$(date +%s)
           while true; do
+            # quiet hours: no passes and no restart between 00:00 and 06:00 IST (cron restarts at 06:07 IST)
+            if [ "$(TZ=Asia/Kolkata date +%-H)" -lt 6 ]; then
+              echo "quiet=true" >> "$GITHUB_OUTPUT"; echo "Quiet hours (IST): stopping loop"; break
+            fi
             python -m jobhunter watch --only "$ONLY" || echo "::warning::watch pass failed"
             commit_state
             [ "$LOOP" = "true" ] || exit 0
             # stop ~25 min before the 345 min job limit so the next run can take over
             [ $(( $(date +%s) - start )) -ge $(( 315 * 60 )) ] && break
-            sleep 5400
+            sleep 7200
           done
 
       - name: Start the next looping run
-        if: ${{ always() && (github.event_name == 'schedule' || github.event.inputs.loop == 'true') }}
+        if: ${{ always() && steps.watch.outputs.quiet != 'true' && (github.event_name == 'schedule' || github.event.inputs.loop == 'true') }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run career_watch.yml --ref main -f loop=true
