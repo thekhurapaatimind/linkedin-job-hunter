@@ -21,3 +21,13 @@ class RecordingNotifier(Notifier):
         if self.succeed:
             self.sent.append(text)
         return self.succeed
+
+
+class PrefixNotifier(Notifier):
+    """Starts every message with a tag such as "[Aayushi]" so two watchers can share one chat."""
+
+    def __init__(self, inner: Notifier, prefix: str):
+        self.inner, self.prefix = inner, prefix
+
+    def send(self, text: str) -> bool:
+        return self.inner.send(f"{self.prefix} {text}")

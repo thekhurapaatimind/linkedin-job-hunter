@@ -21,6 +21,7 @@ QUEUED_NOTE = "Queued to apply - awaiting Abhinav's go"
 class TriagePolicy:
     min_score: int = 60
     max_years: int = 3
+    queued_note: str = QUEUED_NOTE
 
     def decide(self, row: list, applied: Set[Tuple[str, str]], company: str) -> Optional[Tuple[str, str]]:
         """Returns (new status, note) or None to leave the row alone."""
@@ -39,7 +40,7 @@ class TriagePolicy:
         location = row[COL["Location"]]
         if row[COL["Bangalore"]] != "Yes" and not _ELIGIBLE_LOCATION.search(location):
             return "Skipped", "Skipped - location outside target cities"
-        return "Shortlisted", QUEUED_NOTE
+        return "Shortlisted", self.queued_note
 
 
 def _number(value) -> Optional[float]:
@@ -47,3 +48,14 @@ def _number(value) -> Optional[float]:
         return float(str(value).strip())
     except ValueError:
         return None
+
+
+POLICIES = {
+    "abhinav": TriagePolicy(),
+    # SDE-2 band at about 2.3 YOE: a "3+ years" ask is fine, 4+ is a stretch that is still worth a look
+    "aayushi": TriagePolicy(min_score=65, max_years=4, queued_note="Queued to apply - awaiting Aayushi's go"),
+}
+
+
+def policy_for(candidate: str) -> TriagePolicy:
+    return POLICIES.get(candidate.strip().lower(), TriagePolicy())

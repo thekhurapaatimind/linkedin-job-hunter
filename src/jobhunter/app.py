@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from typing import Iterable, List, Optional
 
-from jobhunter.companies.catalog import TARGETS
+from jobhunter.companies.catalog import targets_for
 from jobhunter.companies.company import Company
-from jobhunter.config.candidates import AAYUSHI, ABHINAV
+from jobhunter.config.candidates import AAYUSHI, profile_for
 from jobhunter.config.settings import Settings
 from jobhunter.core.http import HttpClient
 from jobhunter.evaluation.job_evaluator import JobEvaluator
@@ -17,6 +17,7 @@ from jobhunter.evaluation.post_evaluator import PostEvaluator
 from jobhunter.linkedin.job_board import LinkedInJobBoard
 from jobhunter.linkedin.posts import DEFAULT_QUERIES, BrowserPostSource, WebSearchPostSource, post_sources
 from jobhunter.llm.factory import evaluation_llm, scoring_llm
+from jobhunter.notifications.base import Notifier, PrefixNotifier
 from jobhunter.notifications.telegram import TelegramNotifier
 from jobhunter.pipelines.career_watch import CareerWatchPipeline
 from jobhunter.pipelines.job_hunt import JobHuntPipeline
@@ -28,13 +29,16 @@ from jobhunter.sinks.google_sheets import SheetJobSink, SheetPostSink, SheetsGat
 from jobhunter.storage.sqlite_store import SqliteJobRepository, SqlitePostRepository
 from jobhunter.storage.watch_state import JsonWatchStateStore
 from jobhunter.tracker.career_tracker import CareerTracker
+from jobhunter.tracker.triage import policy_for
 
 
 class App:
     def __init__(self, settings: Settings):
         self.s = settings
         self.http = HttpClient()
-        self.notifier = TelegramNotifier(settings.telegram_bot_token, settings.telegram_chat_id)
+        self.notifier: Notifier = TelegramNotifier(settings.telegram_bot_token, settings.telegram_chat_id)
+        if settings.candidate != "abhinav":  # Abhinav's alerts keep their original, untagged form
+            self.notifier = PrefixNotifier(self.notifier, f"[{profile_for(settings.candidate).first_name}]")
         self.sheets = SheetsGateway(settings.google_sheet_id, settings.google_creds_json)
 
     def job_hunt(self) -> JobHuntPipeline:
@@ -59,11 +63,12 @@ class App:
                                 self.notifier, SinkGroup([SheetPostSink(self.sheets)]), min_score)
 
     def tracker(self) -> CareerTracker:
-        return CareerTracker(self.sheets, MatchScorer(scoring_llm(self.s), ABHINAV), self.s.score_max_per_run)
+        return CareerTracker(self.sheets, MatchScorer(scoring_llm(self.s), profile_for(self.s.candidate)),
+                             self.s.score_max_per_run, policy_for(self.s.candidate))
 
     def career_watch(self, only: Optional[Iterable[str]] = None) -> CareerWatchPipeline:
         wanted = {n.lower() for n in only or ()}
-        companies: List[Company] = [c for c in TARGETS if not wanted or c.name.lower() in wanted]
+        companies: List[Company] = [c for c in targets_for(self.s.candidate) if not wanted or c.name.lower() in wanted]
         return CareerWatchPipeline(companies, JsonWatchStateStore(self.s.watch_state_path), self.notifier,
                                    RoleMatcher(self.s.all_locations, self.s.alert_all_cities), self.http,
                                    tracker=self.tracker() if self.s.google_sheet_id else None)

@@ -32,3 +32,38 @@ TARGETS = (
     company("Razorpay", ("greenhouse", "razorpaysoftwareprivatelimited")),
     company("Nutanix", ("jobvite", "nutanix")),
 )
+
+# Aayushi: SDE-2 backend (Java/Go, control-plane and distributed systems), Bengaluru, about Rs 40 LPA total.
+# Top 20 Tier A product companies that publish a feed. Workday arguments are tenant|wdN|site and were not
+# confirmed from the build machine: check them with the "discover" run and fix any that fail.
+AAYUSHI_TARGETS = (
+    company("Rubrik", ("greenhouse", "rubrik")),
+    company("Stripe", ("greenhouse", "stripe")),
+    company("Databricks", ("greenhouse", "databricks")),
+    company("Atlassian", ("atlassian",)),
+    company("Google", ("google",)),
+    company("Microsoft", ("eightfold", "apply.careers.microsoft.com|microsoft.com|India"), ("microsoft",)),
+    company("Snowflake", ("ashby", "snowflake"), ("greenhouse", "snowflake")),
+    company("Okta", ("greenhouse", "okta")),
+    company("Zscaler", ("greenhouse", "zscaler")),
+    company("MongoDB", ("greenhouse", "mongodb")),
+    company("Twilio", ("greenhouse", "twilio")),
+    company("Coinbase", ("greenhouse", "coinbase")),
+    company("Rippling", ("rippling", "rippling"), ("ashby", "rippling")),
+    company("Cloudflare", ("greenhouse", "cloudflare")),
+    company("Nutanix", ("jobvite", "nutanix")),
+    company("Razorpay", ("greenhouse", "razorpaysoftwareprivatelimited")),
+    company("Adobe", ("workday", "adobe|wd5|external_experienced")),
+    company("NVIDIA", ("workday", "nvidia|wd5|NVIDIAExternalCareerSite")),
+    company("Salesforce", ("workday", "salesforce|wd12|External_Career_Site")),
+    company("Palo Alto Networks", ("workday", "paloaltonetworks|wd1|External")),
+)
+
+TARGETS_BY_CANDIDATE = {"abhinav": TARGETS, "aayushi": AAYUSHI_TARGETS}
+
+
+def targets_for(candidate: str):
+    try:
+        return TARGETS_BY_CANDIDATE[candidate.strip().lower()]
+    except KeyError:
+        raise ValueError(f"unknown CANDIDATE {candidate!r}; expected one of {sorted(TARGETS_BY_CANDIDATE)}") from None

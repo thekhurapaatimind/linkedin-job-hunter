@@ -70,3 +70,13 @@ Wants: backend, data platform, data engineering, infrastructure roles. Bengaluru
 Hard seniority rule: a role asking for 5 or more minimum years is a stretch (cap score at 65). Asking 3 to 4 is fine.
 """.strip(),
 )
+
+
+PROFILES = {"aayushi": AAYUSHI, "abhinav": ABHINAV}
+
+
+def profile_for(candidate: str) -> CandidateProfile:
+    try:
+        return PROFILES[candidate.strip().lower()]
+    except KeyError:
+        raise ValueError(f"unknown CANDIDATE {candidate!r}; expected one of {sorted(PROFILES)}") from None

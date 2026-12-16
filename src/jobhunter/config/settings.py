@@ -61,6 +61,7 @@ class Settings:
     alert_all_cities: bool = False
     score_model: str = "claude-sonnet-5-5"
     score_max_per_run: int = 60
+    candidate: str = "abhinav"  # whose watcher this is: abhinav | aayushi (profile, companies, triage rules)
 
     # files
     jobs_db_path: str = "data/jobs.db"
@@ -98,6 +99,7 @@ class Settings:
             alert_all_cities=_flag(g("CAREER_ALERT_ALL_CITIES")),
             score_model=g("CAREER_SCORE_MODEL", cls.score_model),
             score_max_per_run=int(g("CAREER_SCORE_MAX", "60")),
+            candidate=g("CANDIDATE", "abhinav").strip().lower(),
             jobs_db_path=g("JOBS_DB_PATH", cls.jobs_db_path),
             watch_state_path=g("CAREER_STATE_FILE", cls.watch_state_path),
             tracker_seed_path=g("TRACKER_SEED_FILE", cls.tracker_seed_path),

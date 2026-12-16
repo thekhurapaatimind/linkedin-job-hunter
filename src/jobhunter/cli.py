@@ -12,7 +12,7 @@ import argparse
 import sys
 from typing import List, Optional
 
-from jobhunter.companies.catalog import TARGETS
+from jobhunter.companies.catalog import targets_for
 from jobhunter.config.settings import Settings, get_settings
 
 
@@ -58,9 +58,10 @@ def main(argv: Optional[List[str]] = None, settings: Optional[Settings] = None) 
         if not tracker.gateway.book():
             print("No Google credentials or GOOGLE_SHEET_ID; nothing to do.")
             return 1
-        tracker.setup(TARGETS)
+        targets = targets_for(s.candidate)
+        tracker.setup(targets)
         if args.seed:
-            print(f"seeded {tracker.seed(s.tracker_seed_path, TARGETS)} new log rows")
+            print(f"seeded {tracker.seed(s.tracker_seed_path, targets)} new log rows")
         return 0
     return 2
 
