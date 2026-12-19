@@ -1,11 +1,11 @@
 {
  "companies": {
   "Adobe": {
-   "fails": 8,
+   "fails": 9,
    "seen": {}
   },
   "Atlassian": {
-   "fails": 4,
+   "fails": 5,
    "initialized": true,
    "seen": {
     "24899": "2026-12-16T05:49:07.620251+00:00",
@@ -821,7 +821,10 @@
     "8496263": "2026-12-17T06:34:16.419158+00:00",
     "8496796": "2026-12-17T20:46:00.669635+00:00",
     "8497989": "2026-12-17T15:22:04.199015+00:00",
-    "8499831": "2026-12-18T05:53:08.288791+00:00"
+    "8499831": "2026-12-18T05:53:08.288791+00:00",
+    "8499944": "2026-12-19T05:42:52.191008+00:00",
+    "8502397": "2026-12-19T05:42:52.191008+00:00",
+    "8502417": "2026-12-19T05:42:52.191008+00:00"
    },
    "source": [
     "greenhouse",
@@ -1062,7 +1065,8 @@
     "8485330": "2026-12-18T05:53:06.605611+00:00",
     "8497265": "2026-12-17T06:34:14.099957+00:00",
     "8498908": "2026-12-17T20:45:58.936547+00:00",
-    "8499597": "2026-12-18T05:53:06.605611+00:00"
+    "8499597": "2026-12-18T05:53:06.605611+00:00",
+    "8501912": "2026-12-19T05:42:50.504594+00:00"
    },
    "source": [
     "greenhouse",
@@ -1865,6 +1869,7 @@
     "8979992002": "2026-12-16T05:49:06.319404+00:00",
     "8980004002": "2026-12-16T05:49:06.319404+00:00",
     "8980040002": "2026-12-17T06:34:01.332886+00:00",
+    "8980148002": "2026-12-19T05:42:37.359911+00:00",
     "8980150002": "2026-12-16T05:49:06.319404+00:00",
     "8980152002": "2026-12-16T05:49:06.319404+00:00",
     "8980913002": "2026-12-16T05:49:06.319404+00:00",
@@ -2489,7 +2494,7 @@
    ]
   },
   "NVIDIA": {
-   "fails": 8,
+   "fails": 9,
    "seen": {}
   },
   "Nutanix": {
@@ -3019,6 +3024,7 @@
     "8497263": "2026-12-17T20:45:56.644894+00:00",
     "8499496": "2026-12-18T15:18:46.193034+00:00",
     "8500028": "2026-12-18T05:53:04.346928+00:00",
+    "8501352": "2026-12-19T05:42:48.195260+00:00",
     "8501519": "2026-12-18T20:48:10.303881+00:00"
    },
    "source": [
@@ -3027,7 +3033,7 @@
    ]
   },
   "Palo Alto Networks": {
-   "fails": 8,
+   "fails": 9,
    "seen": {}
   },
   "Razorpay": {
@@ -3082,6 +3088,7 @@
     "016e1cfb-a69c-44fd-9d39-ae7973ad3cc2": "2026-12-16T05:49:29.775310+00:00",
     "01c68db6-d1df-4305-aa9a-ee7c92bec0c7": "2026-12-16T05:49:29.775310+00:00",
     "01fc104a-80bd-4dcf-a3ca-8208a24bb445": "2026-12-16T05:49:29.775310+00:00",
+    "02023459-977b-4b82-8b87-f00b770adb42": "2026-12-19T05:42:51.613183+00:00",
     "02505f1f-ebd6-497d-a121-de23bb67f829": "2026-12-17T06:34:15.857392+00:00",
     "02feb0e7-c3cb-4f8b-b0bb-439bebd2e60f": "2026-12-16T05:49:29.775310+00:00",
     "03703dd5-42b1-413a-900e-bd964ed26e7b": "2026-12-16T05:49:29.775310+00:00",
@@ -3111,6 +3118,7 @@
     "15859986-e218-4c97-93d0-5c3ce8551c5f": "2026-12-16T05:49:29.775310+00:00",
     "15f46354-8c45-49f6-9bfe-0de78691b426": "2026-12-16T05:49:29.775310+00:00",
     "1709f0eb-2179-459e-83e7-ea6420d68a35": "2026-12-16T05:49:29.775310+00:00",
+    "174b442f-572c-4261-a412-83528dddfc96": "2026-12-19T05:42:51.613183+00:00",
     "17733829-a981-4c6e-aaac-8e10e2c63f58": "2026-12-16T05:49:29.775310+00:00",
     "17b3216a-ad58-4d8f-954b-891ce2b47be7": "2026-12-16T05:49:29.775310+00:00",
     "18d9c9ed-c878-4e78-83a0-6e24cf0bcc9d": "2026-12-16T05:49:29.775310+00:00",
@@ -3142,6 +3150,7 @@
     "293f0059-d10e-49de-85ea-49b5cbaeb28d": "2026-12-16T05:49:29.775310+00:00",
     "2a0202c7-f0f7-468a-aa40-ef88a1f08385": "2026-12-16T05:49:29.775310+00:00",
     "2a238de4-f2a7-42a6-9907-ffb3121e2500": "2026-12-16T05:49:29.775310+00:00",
+    "2a341dfe-bbf9-4dd1-8751-f119ab169503": "2026-12-19T05:42:51.613183+00:00",
     "2b0bcfbe-acf6-4826-828a-74002f8e621b": "2026-12-16T05:49:29.775310+00:00",
     "2b4f3ef8-3514-4d3c-8001-ee7e68b78d4d": "2026-12-16T05:49:29.775310+00:00",
     "2b9c40e6-1da8-4f3a-8b5e-f053a2494755": "2026-12-16T05:49:29.775310+00:00",
@@ -3469,6 +3478,7 @@
     "d70097f4-6917-4f0c-bf6a-bc10ff8e4c41": "2026-12-16T05:49:29.775310+00:00",
     "d7aa60ae-8d3d-4e10-97ad-4204452360c1": "2026-12-18T05:53:07.727213+00:00",
     "d7fae4cb-ee75-4948-ae72-a2527a264f97": "2026-12-16T05:49:29.775310+00:00",
+    "d81066c5-9ca5-4b72-8cab-a13c81f21012": "2026-12-19T05:42:51.613183+00:00",
     "d8760837-e24b-43f8-8cd0-66c2ce61561b": "2026-12-16T05:49:29.775310+00:00",
     "d8797dce-0abf-406a-bf5f-0f288b9800ad": "2026-12-16T05:49:29.775310+00:00",
     "d992eb20-9824-4bd6-a178-b0e1519d9958": "2026-12-16T05:49:29.775310+00:00",
@@ -3732,6 +3742,7 @@
     "8393528": "2026-12-16T05:49:03.989511+00:00",
     "8393718": "2026-12-16T05:49:03.989511+00:00",
     "8393753": "2026-12-16T05:49:03.989511+00:00",
+    "8394140": "2026-12-19T05:42:36.093397+00:00",
     "8394488": "2026-12-16T05:49:03.989511+00:00",
     "8394750": "2026-12-16T05:49:03.989511+00:00",
     "8395135": "2026-12-16T05:49:03.989511+00:00",
@@ -3814,6 +3825,7 @@
    "fails": 0,
    "initialized": true,
    "seen": {
+    "": "2026-12-19T05:43:26.463933+00:00",
     "/job/Argentina---Buenos-Aires/Customer-Success-Manager--Senior-Manager_JR367874": "2026-12-16T05:50:14.715537+00:00",
     "/job/Argentina---Buenos-Aires/Named-Account-Executive_JR372982": "2026-12-18T20:48:53.710937+00:00",
     "/job/Argentina---Buenos-Aires/Software-Engineering---Industry---Emerging-Solutions_JR369844": "2026-12-16T05:50:14.715537+00:00",
@@ -3843,6 +3855,7 @@
     "/job/California---San-Francisco/AI-Builder--Emerging-Talent_JR370378-1": "2026-12-16T05:50:14.715537+00:00",
     "/job/California---San-Francisco/Account-Executive---Contentful_JR371766": "2026-12-16T05:50:14.715537+00:00",
     "/job/California---San-Francisco/Agentic-Customer-Success-Manager--Senior-Manager_JR343794": "2026-12-16T05:50:14.715537+00:00",
+    "/job/California---San-Francisco/Agentic-Customer-Success-Manager-Senior-Manager_JR373330-1": "2026-12-19T05:43:26.463933+00:00",
     "/job/California---San-Francisco/BISO---Product-Security_JR369826": "2026-12-16T05:50:14.715537+00:00",
     "/job/California---San-Francisco/Community-Manager_JR366520-1": "2026-12-16T05:50:14.715537+00:00",
     "/job/California---San-Francisco/Director--Agentic-Onboarding_JR370555": "2026-12-16T05:50:14.715537+00:00",
@@ -3854,6 +3867,7 @@
     "/job/California---San-Francisco/Director-Product-Management--Salesforce-Core-CRM-Platform_JR372497": "2026-12-18T20:48:53.710937+00:00",
     "/job/California---San-Francisco/Experience-Design-Architect--Experience-Strategy---Studio_JR368968": "2026-12-16T05:50:14.715537+00:00",
     "/job/California---San-Francisco/Expert-Agent-Builder--Forward-Deployed-Engineering_JR360234": "2026-12-16T05:50:14.715537+00:00",
+    "/job/California---San-Francisco/Forward-Deployed-Engineer-Senior_JR373270": "2026-12-19T05:43:26.463933+00:00",
     "/job/California---San-Francisco/Front-End-SMTS-Software-Engineer---MeshMesh_JR366553": "2026-12-16T05:50:14.715537+00:00",
     "/job/California---San-Francisco/Head-of-Technical-Program-Management---Slack_JR371863-1": "2026-12-17T06:34:53.568583+00:00",
     "/job/California---San-Francisco/Infrastructure-Service-Mesh-Principal--Software-Engineer_JR368846": "2026-12-17T20:46:36.756483+00:00",
@@ -3882,6 +3896,7 @@
     "/job/California---San-Francisco/Senior-Manager--Software-Engineering---Telemetry-Platform_JR350150": "2026-12-18T20:48:53.710937+00:00",
     "/job/California---San-Francisco/Senior-Product-Manager--AI-Native-Customer-Insights---Feedback_JR370442": "2026-12-17T06:34:53.568583+00:00",
     "/job/California---San-Francisco/Senior-Product-Manager--Hyperforce-Platform_JR370651": "2026-12-16T05:50:14.715537+00:00",
+    "/job/California---San-Francisco/Senior-Product-Manager--Salesforce-Platform_JR360799": "2026-12-19T05:43:26.463933+00:00",
     "/job/California---San-Francisco/Senior-Production-Support-Engineer_JR368302": "2026-12-16T05:50:14.715537+00:00",
     "/job/California---San-Francisco/Senior-Software-Engineer---Managed-Releases-Team-_JR371290": "2026-12-16T05:50:14.715537+00:00",
     "/job/California---San-Francisco/Senior-Software-Engineer---Management-Plane-Engineering_JR369964": "2026-12-16T05:50:14.715537+00:00",
@@ -3894,6 +3909,7 @@
     "/job/California---San-Francisco/Software-Engineering-LMTS_JR365053": "2026-12-17T20:46:36.756483+00:00",
     "/job/California---San-Francisco/Software-Engineering-LMTS_JR370456": "2026-12-16T05:50:14.715537+00:00",
     "/job/California---San-Francisco/Software-Engineering-LMTS_JR371298-2": "2026-12-16T05:50:14.715537+00:00",
+    "/job/California---San-Francisco/Software-Engineering-LMTS_JR373317": "2026-12-19T05:43:26.463933+00:00",
     "/job/California---San-Francisco/Software-Engineering-PMTS_JR370329": "2026-12-16T05:50:14.715537+00:00",
     "/job/California---San-Francisco/Software-Engineering-PMTS_JR371284": "2026-12-16T05:50:14.715537+00:00",
     "/job/California---San-Francisco/Software-Engineering-SMTS_JR363304-1": "2026-12-17T20:46:36.756483+00:00",
@@ -3902,8 +3918,10 @@
     "/job/California---San-Francisco/Sr-Manager-Director--Product-Management--Agent-Fabric-Adoption--MuleSoft-_JR371462": "2026-12-16T05:50:14.715537+00:00",
     "/job/California---San-Francisco/Staff---Senior-Staff-Data-Platform-Engineer---Slack_JR365133-1": "2026-12-16T05:50:14.715537+00:00",
     "/job/California---San-Francisco/Summer-2027-Intern---DevOps-Engineer---Security---Government_JR364927-2": "2026-12-16T05:50:14.715537+00:00",
+    "/job/California---San-Francisco/Summer-2027-Intern---Product---Program-Management_JR372808-1": "2026-12-19T05:43:26.463933+00:00",
     "/job/California---San-Francisco/Summer-2027-Intern---Slack-Research--PhD_JR371622-1": "2026-12-17T06:34:53.568583+00:00",
     "/job/California---San-Francisco/Systems-Engineer--Marketing-Cloud-Engagement_JR370562-1": "2026-12-16T05:50:14.715537+00:00",
+    "/job/California---San-Francisco/Systems-Engineering-Engineer_JR373283": "2026-12-19T05:43:26.463933+00:00",
     "/job/California---San-Francisco/User-Interface-User-Experience-Principal-Architect_JR369126-1": "2026-12-17T06:34:53.568583+00:00",
     "/job/California---San-Francisco/VP--Head-of-Engineering--Listen-Labs_JR371569-1": "2026-12-16T05:50:14.715537+00:00",
     "/job/Canada---Toronto/SMB-Account-Executive--Tableau-Specialist-AE--Toronto-_JR371634": "2026-12-16T05:50:14.715537+00:00",
@@ -3992,8 +4010,10 @@
     "/job/Ireland---Dublin/Director--Solution-Engineering_JR363771": "2026-12-17T06:34:53.568583+00:00",
     "/job/Ireland---Dublin/Lead-Salesforce-Instructor---Tableau-and-Marketing-Cloud_JR366732": "2026-12-18T05:53:43.016881+00:00",
     "/job/Ireland---Dublin/Manager--Financial-Planning---Analysis_JR369661-1": "2026-12-16T05:50:14.715537+00:00",
+    "/job/Ireland---Dublin/Product-Manager_JR373257": "2026-12-19T05:43:26.463933+00:00",
     "/job/Ireland---Dublin/Recruitment-Marketing-Manager_JR371610": "2026-12-16T05:50:14.715537+00:00",
     "/job/Ireland---Dublin/Senior-Data-Scientist_JR372550-1": "2026-12-17T15:22:55.803176+00:00",
+    "/job/Ireland---Dublin/Senior-Product-Manager_JR373254": "2026-12-19T05:43:26.463933+00:00",
     "/job/Ireland---Dublin/Senior-Sales-Solutions-Architect_JR373035": "2026-12-17T20:46:36.756483+00:00",
     "/job/Ireland---Dublin/Software-Engineering-Apprentice_JR369472": "2026-12-16T05:50:14.715537+00:00",
     "/job/Ireland---Dublin/Software-Engineering-LMTS_JR373239": "2026-12-18T20:48:53.710937+00:00",
@@ -4056,6 +4076,7 @@
     "/job/Switzerland---Zurich/Customer-Success-Manager---Switzerland_JR371411": "2026-12-16T05:50:14.715537+00:00",
     "/job/Taiwan---Remote/Manager--Tableau_JR371573-1": "2026-12-16T05:50:14.715537+00:00",
     "/job/Taiwan---Remote/Named-Account-Executive_JR317761": "2026-12-17T06:34:53.568583+00:00",
+    "/job/Texas---Austin/Enterprise-Account-Executive_JR367488": "2026-12-19T05:43:26.463933+00:00",
     "/job/Texas---Dallas/Data-Systems-Senior-Analyst---Seller-Analytics_JR363794": "2026-12-16T05:50:14.715537+00:00",
     "/job/Texas---Dallas/Principal-Architect--M-A-Post-Sales_JR369308": "2026-12-16T05:50:14.715537+00:00",
     "/job/United-Arab-Emirates---Dubai/Data-360---Lead--Principal-Forward-Deployed-Engineer_JR362852": "2026-12-16T05:50:14.715537+00:00",
@@ -4063,6 +4084,7 @@
     "/job/United-Arab-Emirates---Dubai/Lead-AI-Agent-Engineer---Forward-Deployed-Engineer--Arabic-Speaking_JR369990": "2026-12-18T05:53:43.016881+00:00",
     "/job/United-Kingdom---England---Remote/Member-of-Technical-Staff--Revenue-Cloud-Rating---Backend-Java-Engineer_JR362562": "2026-12-16T05:50:14.715537+00:00",
     "/job/United-Kingdom---London/Consumption-Value-Senior-Manager--AI---API-Solutions_JR369240": "2026-12-16T05:50:14.715537+00:00",
+    "/job/United-Kingdom---London/Customer-Success-Lead_JR373264": "2026-12-19T05:43:26.463933+00:00",
     "/job/United-Kingdom---London/Data-Scientist-Senior_JR372558": "2026-12-17T06:34:53.568583+00:00",
     "/job/United-Kingdom---London/Data-Scientist_JR372553": "2026-12-17T15:22:55.803176+00:00",
     "/job/United-Kingdom---London/Director--Solutions-Builder_JR349115-1": "2026-12-16T05:50:14.715537+00:00",
@@ -4083,8 +4105,10 @@
     "/job/United-Kingdom---London/Senior-Director--User-Interface-User-Experience_JR373241-1": "2026-12-18T20:48:53.710937+00:00",
     "/job/United-Kingdom---London/Senior-Manager--Software-Engineering_JR373243-1": "2026-12-18T20:48:53.710937+00:00",
     "/job/United-Kingdom---London/Senior-Manager--Systems-Engineering_JR373266-1": "2026-12-18T20:48:53.710937+00:00",
+    "/job/United-Kingdom---London/Senior-Product-Manager_JR373256": "2026-12-19T05:43:26.463933+00:00",
     "/job/United-Kingdom---London/Software-Engineering-LMTS_JR372557": "2026-12-17T06:34:53.568583+00:00",
     "/job/United-Kingdom---London/Software-Engineering-LMTS_JR373259": "2026-12-18T20:48:53.710937+00:00",
+    "/job/United-Kingdom---London/Software-Engineering-LMTS_JR373268": "2026-12-19T05:43:26.463933+00:00",
     "/job/United-Kingdom---London/Software-Engineering-SMTS_JR372545": "2026-12-17T06:34:53.568583+00:00",
     "/job/United-Kingdom---London/Software-Engineering-SMTS_JR372559": "2026-12-17T06:34:53.568583+00:00",
     "/job/United-Kingdom---London/Solutions-Builder-8_JR372121": "2026-12-16T05:50:14.715537+00:00",
@@ -4106,6 +4130,7 @@
     "/job/Virginia---Washington-DC-Metro---Remote/Employee-Service-Account-Executive--Public-Sector---Commercial-Enterprise_JR371339-1": "2026-12-16T05:50:14.715537+00:00",
     "/job/Washington---Bellevue/Enterprise-Application-Security-Engineer--MTS-_JR371447": "2026-12-16T05:50:14.715537+00:00",
     "/job/Washington---Bellevue/Member-of-Technical-Staff--Data-Science-Engineering_JR368953": "2026-12-16T19:08:30.962179+00:00",
+    "/job/Washington---Bellevue/Network-Engineer--Multiple-Levels-_JR372299": "2026-12-19T05:43:26.463933+00:00",
     "/job/Washington---Bellevue/Platform-Trust-and-Safety-Analyst--MTS----Platform-Defense-and-Safety--CSIRT-_JR370723": "2026-12-16T05:50:14.715537+00:00",
     "/job/Washington---Bellevue/Product-Security-Architect_JR370690": "2026-12-16T05:50:14.715537+00:00",
     "/job/Washington---Bellevue/Security-GRC-Senior-Analyst_JR370176": "2026-12-16T05:50:14.715537+00:00",
@@ -4189,6 +4214,7 @@
     "28cd9b32-6996-44d0-93fa-89c5d63356f4": "2026-12-16T05:49:22.226176+00:00",
     "2a88cfe2-c699-4023-9725-6dd1703ab18c": "2026-12-16T05:49:22.226176+00:00",
     "2a928b93-a5d4-4285-a92c-032fb389faa2": "2026-12-16T05:49:22.226176+00:00",
+    "2b0155a2-5491-4451-b2fa-5a4354d87e68": "2026-12-19T05:42:47.621908+00:00",
     "2b964eec-d95c-47f5-a5cd-982c7b2fa207": "2026-12-16T05:49:22.226176+00:00",
     "2bca874d-6c17-4bc9-ab05-ad230fde040a": "2026-12-16T05:49:22.226176+00:00",
     "2c1ede0e-02c9-4f74-b084-fc1f5ccd83e2": "2026-12-16T05:49:22.226176+00:00",
@@ -4353,6 +4379,7 @@
     "896da8fd-2829-44d4-a91c-0ce10daa4989": "2026-12-16T05:49:22.226176+00:00",
     "89e5714f-4b1d-406e-9559-a06378f2aa32": "2026-12-16T05:49:22.226176+00:00",
     "8a6365f5-454f-4a9e-b72f-29b09c02d55b": "2026-12-16T05:49:22.226176+00:00",
+    "8b2a06a3-762c-4cdd-b744-f86c9e8938a8": "2026-12-19T05:42:47.621908+00:00",
     "8c7f0983-2a21-47b5-8c40-74dba33368cd": "2026-12-16T05:49:22.226176+00:00",
     "8d740569-d700-454a-9242-18c5488a7f19": "2026-12-16T05:49:22.226176+00:00",
     "8e68b4f3-04bc-4da8-b8db-7731a9100c7f": "2026-12-16T05:49:22.226176+00:00",
@@ -4497,6 +4524,7 @@
     "dd74b9e7-ebed-4d23-94d0-1fbb4d90b180": "2026-12-16T05:49:22.226176+00:00",
     "dde19231-6834-4955-aef0-ec780ac04de5": "2026-12-17T06:34:11.283764+00:00",
     "deaebf03-4681-417b-a870-648d0d6a2a94": "2026-12-16T05:49:22.226176+00:00",
+    "dfb5f245-c9a2-431a-bdaf-8d2a329b4d7d": "2026-12-19T05:42:47.621908+00:00",
     "e093b7c6-3c7a-47ce-860c-7c65a6f56b8d": "2026-12-16T05:49:22.226176+00:00",
     "e0ffd65a-3914-47a3-b65b-1e0dcf57e304": "2026-12-16T05:49:22.226176+00:00",
     "e2739aab-b0a2-4583-92c1-13bbd4fd9672": "2026-12-18T20:48:09.758777+00:00",
@@ -5456,6 +5484,7 @@
     "8476924": "2026-12-16T05:49:26.845933+00:00",
     "8476926": "2026-12-16T05:49:26.845933+00:00",
     "8478015": "2026-12-16T05:49:26.845933+00:00",
+    "8484656": "2026-12-19T05:42:49.935180+00:00",
     "8485441": "2026-12-16T05:49:26.845933+00:00",
     "8486142": "2026-12-16T19:07:53.683000+00:00",
     "8486557": "2026-12-16T05:49:26.845933+00:00",
