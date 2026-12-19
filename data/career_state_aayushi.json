@@ -1,11 +1,11 @@
 {
  "companies": {
   "Adobe": {
-   "fails": 9,
+   "fails": 10,
    "seen": {}
   },
   "Atlassian": {
-   "fails": 5,
+   "fails": 6,
    "initialized": true,
    "seen": {
     "24899": "2026-12-16T05:49:07.620251+00:00",
@@ -2494,7 +2494,7 @@
    ]
   },
   "NVIDIA": {
-   "fails": 9,
+   "fails": 10,
    "seen": {}
   },
   "Nutanix": {
@@ -2793,6 +2793,7 @@
     "8242296": "2026-12-16T05:49:23.421789+00:00",
     "8242386": "2026-12-16T05:49:23.421789+00:00",
     "8242443": "2026-12-16T05:49:23.421789+00:00",
+    "8242449": "2026-12-19T14:37:10.384000+00:00",
     "8242975": "2026-12-16T05:49:23.421789+00:00",
     "8242984": "2026-12-16T05:49:23.421789+00:00",
     "8243128": "2026-12-16T05:49:23.421789+00:00",
@@ -3033,7 +3034,7 @@
    ]
   },
   "Palo Alto Networks": {
-   "fails": 9,
+   "fails": 10,
    "seen": {}
   },
   "Razorpay": {
@@ -4096,6 +4097,7 @@
     "/job/United-Kingdom---London/Forward-Deployed-Consultant---Senior-Consultant--Value-Acceleration-_JR362407": "2026-12-17T20:46:36.756483+00:00",
     "/job/United-Kingdom---London/Forward-Deployed-Engineer_JR372561": "2026-12-17T06:34:53.568583+00:00",
     "/job/United-Kingdom---London/Forward-Deployed-Engineer_JR372562-1": "2026-12-17T06:34:53.568583+00:00",
+    "/job/United-Kingdom---London/Lead-Salesforce-Instructor---Tableau-and-Marketing-Cloud_JR366732": "2026-12-19T14:37:48.083950+00:00",
     "/job/United-Kingdom---London/Named-Account-Executive---Local-Gov_JR371765": "2026-12-16T05:50:14.715537+00:00",
     "/job/United-Kingdom---London/Named-Account-Executive-Health-and-Life-Sciences_JR359385": "2026-12-16T19:08:30.962179+00:00",
     "/job/United-Kingdom---London/Principal-Technical-Support-Engineer_JR365958": "2026-12-16T05:50:14.715537+00:00",
