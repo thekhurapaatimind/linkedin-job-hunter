@@ -25,7 +25,7 @@
    ]
   },
   "Atlassian": {
-   "fails": 18,
+   "fails": 19,
    "initialized": true,
    "seen": {
     "24899": "2026-12-12T21:12:50.212239+00:00",
@@ -549,7 +549,7 @@
    ]
   },
   "Confluent": {
-   "fails": 193,
+   "fails": 194,
    "seen": {}
   },
   "D. E. Shaw": {
@@ -1605,7 +1605,7 @@
    ]
   },
   "Microsoft": {
-   "fails": 0,
+   "fails": 1,
    "initialized": true,
    "seen": {
     "1970393556913319": "2026-12-12T21:13:13.539972+00:00",
