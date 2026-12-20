@@ -1,11 +1,11 @@
 {
  "companies": {
   "Adobe": {
-   "fails": 11,
+   "fails": 12,
    "seen": {}
   },
   "Atlassian": {
-   "fails": 7,
+   "fails": 8,
    "initialized": true,
    "seen": {
     "24899": "2026-12-16T05:49:07.620251+00:00",
@@ -1948,7 +1948,7 @@
    ]
   },
   "Microsoft": {
-   "fails": 1,
+   "fails": 2,
    "initialized": true,
    "seen": {
     "1970393556913319": "2026-12-16T05:49:20.980165+00:00",
@@ -2494,7 +2494,7 @@
    ]
   },
   "NVIDIA": {
-   "fails": 11,
+   "fails": 12,
    "seen": {}
   },
   "Nutanix": {
@@ -3034,7 +3034,7 @@
    ]
   },
   "Palo Alto Networks": {
-   "fails": 11,
+   "fails": 12,
    "seen": {}
   },
   "Razorpay": {
