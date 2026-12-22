@@ -12,17 +12,55 @@ from jobhunter.sources.base import JobSource, SourceFactory
 
 @SourceFactory.register("atlassian")
 class AtlassianSource(JobSource):
+    """The listings endpoint changes shape now and then, so accept a list or any of the usual wrapper keys, and
+    fall back to the careers page links when the endpoint comes back empty."""
+    LISTINGS = "https://www.atlassian.com/endpoint/careers/listings"
+    PAGE = "https://www.atlassian.com/company/careers/all-jobs"
+
+    @staticmethod
+    def _items(data) -> list:
+        if isinstance(data, list):
+            return data
+        if isinstance(data, dict):
+            for key in ("listings", "jobs", "data", "results", "items", "positions"):
+                value = data.get(key)
+                if isinstance(value, list):
+                    return value
+                if isinstance(value, dict):
+                    nested = AtlassianSource._items(value)
+                    if nested:
+                        return nested
+        return []
+
     def _fetch(self) -> List[Job]:
-        data = self.http.get_json("https://www.atlassian.com/endpoint/careers/listings")
-        items = data if isinstance(data, list) else data.get("listings", [])
         out = []
+        try:
+            items = self._items(self.http.get_json(self.LISTINGS))
+        except Exception:  # noqa: BLE001 - fall through to the page
+            items = []
         for j in items:
-            if not j.get("id"):
+            if not isinstance(j, dict):
                 continue
-            locs = j.get("locations")
-            out.append(Job(str(j["id"]), j.get("title", ""),
-                           "; ".join(locs) if isinstance(locs, list) else str(locs or ""),
-                           j.get("applyUrl") or f"https://www.atlassian.com/company/careers/details/{j['id']}"))
+            portal = j.get("portalJobPost")
+            jid = j.get("id") or (portal.get("id") if isinstance(portal, dict) else None)
+            if not jid:
+                continue
+            locs = j.get("locations") or j.get("location")
+            out.append(Job(str(jid), j.get("title") or j.get("name") or "",
+                           "; ".join(map(str, locs)) if isinstance(locs, list) else str(locs or ""),
+                           j.get("applyUrl") or f"https://www.atlassian.com/company/careers/details/{jid}"))
+        return out or self._from_page()
+
+    def _from_page(self) -> List[Job]:
+        soup = BeautifulSoup(self.http.get_text(self.PAGE), "html.parser")
+        out, seen = [], set()
+        for a in soup.select('a[href*="/careers/details/"]'):
+            m = re.search(r"/careers/details/(\d+)", a.get("href", ""))
+            if not m or m.group(1) in seen:
+                continue
+            seen.add(m.group(1))
+            out.append(Job(m.group(1), a.get_text(" ", strip=True), "India",
+                           "https://www.atlassian.com/company/careers/details/" + m.group(1)))
         return out
 
 

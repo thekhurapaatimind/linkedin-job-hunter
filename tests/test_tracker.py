@@ -129,3 +129,13 @@ def test_flush_triages_scored_rows_in_the_sheet():
     row = gw.book().tabs["Acme"].rows[1]
     assert row[COL["Status"]] == "Shortlisted" and row[COL["Notes"]].startswith("Queued to apply")
     assert any("1 shortlisted" in line for line in log)
+
+
+def test_aayushi_policy_allows_hyderabad_and_pune_but_not_gurugram():
+    from jobhunter.tracker.triage import policy_for
+    policy = policy_for("aayushi")
+    for city in ("Hyderabad, India", "Pune", "Bengaluru"):
+        row = _row(Status="New", Match_Score="80", Location=city, Bangalore="No")
+        assert policy.decide(row, set(), "Acme")[0] == "Shortlisted", city
+    gurugram = _row(Status="New", Match_Score="80", Location="Gurugram", Bangalore="No")
+    assert policy.decide(gurugram, set(), "Acme")[0] == "Skipped"

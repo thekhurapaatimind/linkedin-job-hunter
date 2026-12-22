@@ -34,7 +34,7 @@ TARGETS = (
 )
 
 # Aayushi: SDE-2 backend (Java/Go, control-plane and distributed systems), Bengaluru, about Rs 40 LPA total.
-# Top 20 Tier A product companies that publish a feed. Workday arguments are tenant|wdN|site and were not
+# 40 Tier A / B product companies that publish a feed (the first 20, then 20 added on 22 Dec). Workday arguments are tenant|wdN|site and were not
 # confirmed from the build machine: check them with the "discover" run and fix any that fail.
 AAYUSHI_TARGETS = (
     company("Rubrik", ("greenhouse", "rubrik")),
@@ -57,6 +57,28 @@ AAYUSHI_TARGETS = (
     company("NVIDIA", ("workday", "nvidia|wd5|NVIDIAExternalCareerSite")),
     company("Salesforce", ("workday", "salesforce|wd12|External_Career_Site")),
     company("Palo Alto Networks", ("workday", "paloaltonetworks|wd1|External")),
+    # Added 22 Dec: 20 more Bengaluru employers that hire at 2-4 years (product, infra and fintech). Slugs are best
+    # guesses with fallbacks; confirm with the "discover" run and prune any that fail.
+    company("Postman", ("greenhouse", "postman")),
+    company("Glean", ("greenhouse", "gleanwork")),
+    company("Harness", ("greenhouse", "harnessinc")),
+    company("Datadog", ("greenhouse", "datadog")),
+    company("Elastic", ("greenhouse", "elastic")),
+    company("Samsara", ("greenhouse", "samsara")),
+    company("Grafana Labs", ("greenhouse", "grafanalabs")),
+    company("ThoughtSpot", ("greenhouse", "thoughtspot")),
+    company("Druva", ("greenhouse", "druva"), ("lever", "druva")),
+    company("InMobi", ("greenhouse", "inmobi")),
+    company("Groww", ("greenhouse", "groww"), ("lever", "groww")),
+    company("Zepto", ("lever", "zepto"), ("greenhouse", "zepto")),
+    company("Meesho", ("lever", "meesho"), ("greenhouse", "meesho")),
+    company("Netskope", ("greenhouse", "netskope")),
+    company("Fivetran", ("greenhouse", "fivetran")),
+    company("Chargebee", ("lever", "chargebee"), ("greenhouse", "chargebee")),
+    company("Cohesity", ("workday", "cohesity|wd1|Cohesity")),
+    company("Walmart Global Tech", ("workday", "walmart|wd5|WalmartExternal")),
+    company("Mastercard", ("workday", "mastercard|wd1|CorporateCareers")),
+    company("Workday", ("workday", "workday|wd5|Workday")),
 )
 
 TARGETS_BY_CANDIDATE = {"abhinav": TARGETS, "aayushi": AAYUSHI_TARGETS}

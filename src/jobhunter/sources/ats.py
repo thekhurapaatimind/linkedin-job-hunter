@@ -97,19 +97,47 @@ class AshbySource(JobSource):
 
 @SourceFactory.register("workday")
 class WorkdaySource(JobSource):
-    """arg = ``tenant|wdN|site`` for <tenant>.<wdN>.myworkdayjobs.com/<site>."""
+    """arg = ``tenant|wdN|site`` for <tenant>.<wdN>.myworkdayjobs.com/<site>.
+
+    Workday rate-limits shared CI addresses (HTTP 429), so pages are fetched slowly and a 429 is retried with a
+    growing wait (the ``Retry-After`` header when present) instead of failing the whole company.
+    """
+    PAGE = 20
+    MAX_PAGES = 10
+    PAGE_PAUSE = 1.5
+    RETRY_WAITS = (8, 20, 45)
+
+    def __init__(self, arg, http, pause=time.sleep):
+        super().__init__(arg, http)
+        self._pause = pause
+
+    def _post(self, url: str, payload: dict) -> dict:
+        for attempt in range(len(self.RETRY_WAITS) + 1):
+            try:
+                return self.http.post_json(url, payload)
+            except requests.HTTPError as exc:
+                resp = exc.response
+                if resp is None or resp.status_code != 429 or attempt == len(self.RETRY_WAITS):
+                    raise
+                header = (resp.headers or {}).get("Retry-After", "")
+                wait = float(header) if header.replace(".", "", 1).isdigit() else self.RETRY_WAITS[attempt]
+                self._pause(min(wait, 90))
+        raise AssertionError("unreachable")
 
     def _fetch(self) -> List[Job]:
         tenant, host, site = self.arg.split("|")
         base = f"https://{tenant}.{host}.myworkdayjobs.com"
-        out = []
-        for offset in range(0, 200, 20):
-            data = self.http.post_json(f"{base}/wday/cxs/{tenant}/{site}/jobs",
-                                       {"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": "engineer"})
+        out: List[Job] = []
+        for page in range(self.MAX_PAGES):
+            if page:
+                self._pause(self.PAGE_PAUSE)
+            data = self._post(f"{base}/wday/cxs/{tenant}/{site}/jobs",
+                              {"appliedFacets": {}, "limit": self.PAGE, "offset": page * self.PAGE,
+                               "searchText": "engineer"})
             posts = data.get("jobPostings", [])
             out += [Job(p.get("externalPath", ""), p.get("title", ""), p.get("locationsText", ""),
                         f"{base}/{site}{p.get('externalPath', '')}") for p in posts]
-            if len(posts) < 20:
+            if len(posts) < self.PAGE:
                 break
         return out
 
