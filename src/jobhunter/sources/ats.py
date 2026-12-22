@@ -105,16 +105,19 @@ class WorkdaySource(JobSource):
     PAGE = 20
     MAX_PAGES = 10
     PAGE_PAUSE = 1.5
-    RETRY_WAITS = (8, 20, 45)
+    RETRY_WAITS = (6, 15, 30)
 
     def __init__(self, arg, http, pause=time.sleep):
         super().__init__(arg, http)
         self._pause = pause
 
     def _post(self, url: str, payload: dict) -> dict:
+        base = url.split("/wday/")[0]
+        headers = {"Accept": "application/json", "Content-Type": "application/json", "Origin": base,
+                   "Referer": base + "/", "Accept-Language": "en-US"}
         for attempt in range(len(self.RETRY_WAITS) + 1):
             try:
-                return self.http.post_json(url, payload)
+                return self.http.post_json(url, payload, headers=headers)
             except requests.HTTPError as exc:
                 resp = exc.response
                 if resp is None or resp.status_code != 429 or attempt == len(self.RETRY_WAITS):
