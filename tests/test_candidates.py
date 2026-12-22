@@ -8,9 +8,9 @@ from jobhunter.notifications.base import PrefixNotifier, RecordingNotifier
 from jobhunter.tracker.triage import policy_for
 
 
-def test_aayushi_has_twenty_distinct_monitored_companies():
+def test_aayushi_has_forty_distinct_monitored_companies():
     names = [c.name for c in AAYUSHI_TARGETS]
-    assert len(names) == 20 and len(set(names)) == 20
+    assert len(names) == 40 and len(set(names)) == 40
     assert all(c.monitored for c in AAYUSHI_TARGETS)
 
 

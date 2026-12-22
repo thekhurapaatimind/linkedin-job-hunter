@@ -64,3 +64,53 @@ def test_company_with_no_working_source_raises():
     with pytest.raises(SourceUnavailable):
         c.open_roles(lambda spec: StubSource(script=[[]]))
     assert not Company("Uber").monitored
+
+
+def test_workday_retries_429_then_succeeds_and_pauses_between_pages():
+    import requests
+    from jobhunter.sources.ats import WorkdaySource
+
+    class Resp:
+        def __init__(self, code, headers=None):
+            self.status_code, self.headers = code, headers or {}
+
+    class Http:
+        def __init__(self):
+            self.calls = 0
+
+        def post_json(self, url, payload, **kw):
+            self.calls += 1
+            if self.calls == 1:
+                raise requests.HTTPError(response=Resp(429, {"Retry-After": "3"}))
+            return {"jobPostings": [{"externalPath": "/job/x", "title": "Engineer", "locationsText": "Bengaluru"}]}
+
+    waits = []
+    http = Http()
+    jobs = WorkdaySource("t|wd1|s", http, pause=waits.append).fetch_jobs()
+    assert len(jobs) == 1 and http.calls == 2 and waits == [3.0]
+
+
+def test_workday_gives_up_after_retries_on_persistent_429():
+    import requests
+    from jobhunter.sources.ats import WorkdaySource
+
+    class Http:
+        def post_json(self, url, payload, **kw):
+            raise requests.HTTPError(response=type("R", (), {"status_code": 429, "headers": {}})())
+
+    waits = []
+    with pytest.raises(requests.HTTPError):
+        WorkdaySource("t|wd1|s", Http(), pause=waits.append).fetch_jobs()
+    assert waits == list(WorkdaySource.RETRY_WAITS)
+
+
+def test_atlassian_accepts_wrapped_listings_and_falls_back_to_page():
+    from jobhunter.sources.company_sites import AtlassianSource
+    wrapped = FakeHttp({"https://www.atlassian.com/endpoint": {"data": {"listings": [
+        {"id": 7, "title": "Backend Engineer", "locations": ["Bengaluru"], "applyUrl": "u"}]}}})
+    assert AtlassianSource("", wrapped).fetch_jobs()[0].id == "7"
+    page = ('<a href="/company/careers/details/42">Software Engineer</a>'
+            '<a href="/company/careers/details/42">dup</a>')
+    fallback = FakeHttp({"https://www.atlassian.com/endpoint": []}, {"https://www.atlassian.com/company": page})
+    jobs = AtlassianSource("", fallback).fetch_jobs()
+    assert [j.id for j in jobs] == ["42"]
