@@ -78,7 +78,7 @@ def test_workday_retries_429_then_succeeds_and_pauses_between_pages():
         def __init__(self):
             self.calls = 0
 
-        def post_json(self, url, payload):
+        def post_json(self, url, payload, **kw):
             self.calls += 1
             if self.calls == 1:
                 raise requests.HTTPError(response=Resp(429, {"Retry-After": "3"}))
@@ -95,7 +95,7 @@ def test_workday_gives_up_after_retries_on_persistent_429():
     from jobhunter.sources.ats import WorkdaySource
 
     class Http:
-        def post_json(self, url, payload):
+        def post_json(self, url, payload, **kw):
             raise requests.HTTPError(response=type("R", (), {"status_code": 429, "headers": {}})())
 
     waits = []
