@@ -1,7 +1,7 @@
 {
  "companies": {
   "Adobe": {
-   "fails": 0,
+   "fails": 1,
    "initialized": true,
    "seen": {
     "/job/Atlanta/Enterprise-Account-Director--Creativity-and-Productivity_R173949": "2026-12-24T21:30:51.748759+00:00",
@@ -5249,6 +5249,7 @@
     "ovm9Bfwl": "2026-12-16T05:49:32.627889+00:00",
     "owhfBfwn": "2026-12-23T21:32:52.915264+00:00",
     "oxL3AfwF": "2026-12-16T05:49:32.627889+00:00",
+    "oxOWAfwB": "2026-12-25T21:34:51.001448+00:00",
     "oxPEAfwk": "2026-12-16T05:49:32.627889+00:00",
     "oxYWAfwL": "2026-12-16T05:49:32.627889+00:00",
     "oy3NAfwI": "2026-12-16T05:49:32.627889+00:00",
@@ -5659,7 +5660,7 @@
    ]
   },
   "Palo Alto Networks": {
-   "fails": 27,
+   "fails": 28,
    "seen": {}
   },
   "Pinterest": {
