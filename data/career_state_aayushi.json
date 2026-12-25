@@ -408,7 +408,7 @@
    ]
   },
   "Atlassian": {
-   "fails": 1,
+   "fails": 0,
    "initialized": true,
    "seen": {
     "24899": "2026-12-16T05:49:07.620251+00:00",
@@ -4717,7 +4717,7 @@
    ]
   },
   "NVIDIA": {
-   "fails": 4,
+   "fails": 0,
    "initialized": true,
    "seen": {
     "/job/Armenia-Yerevan/Software-Engineering-Intern_JR2030226": "2026-12-21T06:17:56.748716+00:00",
@@ -4818,6 +4818,7 @@
     "/job/Israel-Yokneam/Senior-System-Failure-Analysis-Engineer_JR2014028": "2026-12-23T06:34:51.385627+00:00",
     "/job/Israel-Yokneam/System-Product-Engineer_JR2020798": "2026-12-21T06:17:56.748716+00:00",
     "/job/Israel-Yokneam/System-Software-Engineer_JR2016510": "2026-12-21T06:17:56.748716+00:00",
+    "/job/Israel-Yokneam/System-Software-Engineer_JR2032141-1": "2026-12-25T07:00:49.266646+00:00",
     "/job/Israel-Yokneam/System-Validation-Engineer_JR2011194": "2026-12-21T06:17:56.748716+00:00",
     "/job/Israel-Yokneam/Test-Product-Engineer_JR2011845": "2026-12-21T06:17:56.748716+00:00",
     "/job/Israel-Yokneam/Thermal-Engineer_JR2018615": "2026-12-21T06:17:56.748716+00:00",
@@ -5658,7 +5659,7 @@
    ]
   },
   "Palo Alto Networks": {
-   "fails": 25,
+   "fails": 26,
    "seen": {}
   },
   "Pinterest": {
@@ -7076,6 +7077,7 @@
     "/job/Italy---Milan/Senior-Account-Executive-Insurance_JR368163": "2026-12-16T05:50:14.715537+00:00",
     "/job/Italy---Milan/Senior-Account-Solution-Engineer_JR372354": "2026-12-16T19:08:30.962179+00:00",
     "/job/Italy---Milan/Solution-Engineer---Regrello_JR363123": "2026-12-21T18:13:10.842342+00:00",
+    "/job/Japan---Tokyo/Policy-Senior-Lead_JR370467": "2026-12-25T07:01:09.730272+00:00",
     "/job/Massachusetts---Remote/Principal-Lead-Slack-Solution-Engineer_JR371668": "2026-12-16T05:50:14.715537+00:00",
     "/job/Mexico---Mexico-City/Cloud-Account-Executive_JR371420": "2026-12-23T21:39:10.272423+00:00",
     "/job/Mexico---Mexico-City/Data-Engineer-Senior_JR363793": "2026-12-16T05:50:14.715537+00:00",
@@ -7756,6 +7758,7 @@
     "7a085d1a-9732-4322-a997-fb14dbce5a9c": "2026-12-16T05:49:22.226176+00:00",
     "7ac52393-1247-4eaf-8363-64760e7cd401": "2026-12-16T19:07:51.498358+00:00",
     "7b43d330-5158-49be-bf09-aaa1d984238e": "2026-12-16T05:49:22.226176+00:00",
+    "7c2df064-0f9b-4ff8-b170-90ca2a0fd9db": "2026-12-25T06:56:10.056473+00:00",
     "7cfc07dd-927e-4bb5-8a31-a4028cc00a17": "2026-12-16T05:49:22.226176+00:00",
     "7d56d42e-4157-47df-81b3-d5e2f5abacde": "2026-12-16T05:49:22.226176+00:00",
     "7d81a1dc-eab3-4d97-89b8-a031c5a7e7e2": "2026-12-16T05:49:22.226176+00:00",
