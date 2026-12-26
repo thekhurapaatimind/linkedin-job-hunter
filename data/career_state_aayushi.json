@@ -1,7 +1,7 @@
 {
  "companies": {
   "Adobe": {
-   "fails": 0,
+   "fails": 1,
    "initialized": true,
    "seen": {
     "/job/Atlanta/Enterprise-Account-Director--Creativity-and-Productivity_R173949": "2026-12-24T21:30:51.748759+00:00",
@@ -4717,7 +4717,7 @@
    ]
   },
   "NVIDIA": {
-   "fails": 0,
+   "fails": 1,
    "initialized": true,
    "seen": {
     "/job/Armenia-Yerevan/Software-Engineering-Intern_JR2030226": "2026-12-21T06:17:56.748716+00:00",
@@ -5660,7 +5660,7 @@
    ]
   },
   "Palo Alto Networks": {
-   "fails": 29,
+   "fails": 30,
    "seen": {}
   },
   "Pinterest": {
