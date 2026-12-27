@@ -1,7 +1,7 @@
 {
  "companies": {
   "Adobe": {
-   "fails": 1,
+   "fails": 2,
    "initialized": true,
    "seen": {
     "/job/Atlanta/Enterprise-Account-Director--Creativity-and-Productivity_R173949": "2026-12-24T21:30:51.748759+00:00",
@@ -4096,7 +4096,7 @@
    ]
   },
   "Microsoft": {
-   "fails": 0,
+   "fails": 1,
    "initialized": true,
    "seen": {
     "1970393556913319": "2026-12-16T05:49:20.980165+00:00",
@@ -4717,7 +4717,7 @@
    ]
   },
   "NVIDIA": {
-   "fails": 1,
+   "fails": 2,
    "initialized": true,
    "seen": {
     "/job/Armenia-Yerevan/Software-Engineering-Intern_JR2030226": "2026-12-21T06:17:56.748716+00:00",
@@ -5660,7 +5660,7 @@
    ]
   },
   "Palo Alto Networks": {
-   "fails": 33,
+   "fails": 34,
    "seen": {}
   },
   "Pinterest": {
@@ -6435,6 +6435,7 @@
     "c663eaa5-a4cb-4a26-8858-f9f6853b87d6": "2026-12-16T05:49:29.775310+00:00",
     "c69c060e-eb1a-41a6-b65a-767cf384bb0f": "2026-12-16T05:49:29.775310+00:00",
     "c7b3e68d-0808-426d-a1e8-2ee7afeb064f": "2026-12-16T05:49:29.775310+00:00",
+    "c8520457-bbd2-4482-bb0c-0bf131822da9": "2026-12-27T20:59:36.157514+00:00",
     "c8557429-cfcf-4ab5-8cef-16249323469d": "2026-12-16T05:49:29.775310+00:00",
     "c86a2631-f926-418b-b4e1-0f48cd0c5b6b": "2026-12-16T05:49:29.775310+00:00",
     "c8fa1d3a-befb-4fa8-bdc9-712b1c553437": "2026-12-16T05:49:29.775310+00:00",
