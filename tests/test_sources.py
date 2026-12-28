@@ -114,3 +114,73 @@ def test_atlassian_accepts_wrapped_listings_and_falls_back_to_page():
     fallback = FakeHttp({"https://www.atlassian.com/endpoint": []}, {"https://www.atlassian.com/company": page})
     jobs = AtlassianSource("", fallback).fetch_jobs()
     assert [j.id for j in jobs] == ["42"]
+
+
+def _http_error(code):
+    import requests
+    return requests.HTTPError(response=type("R", (), {"status_code": code, "headers": {}})())
+
+
+def _workday_page(n, start=0, **extra):
+    return {"jobPostings": [{"externalPath": f"/job/{start + i}", "title": "Engineer", "locationsText": "Pune"}
+                            for i in range(n)], **extra}
+
+
+def test_workday_filters_by_india_when_the_tenant_offers_it():
+    from jobhunter.sources.ats import WorkdaySource
+    facets = [{"facetParameter": "locationMainGroup", "values": [
+        {"facetParameter": "locationHierarchy1", "values": [
+            {"descriptor": "United States", "id": "us"}, {"descriptor": "India", "id": "in"}]}]}]
+    sent = []
+
+    class Http:
+        def post_json(self, url, payload, **kw):
+            sent.append(payload)
+            return _workday_page(20, facets=facets) if not payload["appliedFacets"] else _workday_page(3, start=100)
+
+    jobs = WorkdaySource("t|wd1|s", Http(), pause=lambda s: None).fetch_jobs()
+    assert [j.id for j in jobs] == ["/job/100", "/job/101", "/job/102"]
+    assert sent[1]["appliedFacets"] == {"locationHierarchy1": ["in"]} and sent[1]["offset"] == 0
+
+
+def test_workday_keeps_pages_already_read_when_a_later_one_is_refused():
+    from jobhunter.sources.ats import WorkdaySource
+
+    class Http:
+        def post_json(self, url, payload, **kw):
+            if payload["offset"]:
+                raise _http_error(429)
+            return _workday_page(20)
+
+    assert len(WorkdaySource("t|wd1|s", Http(), pause=lambda s: None).fetch_jobs()) == 20
+
+
+def test_eightfold_reads_past_forty_jobs_and_keeps_partial_results():
+    from jobhunter.sources.ats import EightfoldSource
+
+    class Http:
+        def __init__(self, fail_at=None):
+            self.fail_at = fail_at
+
+        def get_json(self, url, params, **kw):
+            start = params["start"]
+            if start == self.fail_at:
+                raise _http_error(429)
+            return {"data": {"positions": [{"id": i, "name": "SWE", "locations": ["India"]}
+                                           for i in range(start, min(start + 10, 82))]}}
+
+    assert len(EightfoldSource("h|d|India", Http(), pause=lambda s: None).fetch_jobs()) == 82
+    assert len(EightfoldSource("h|d|India", Http(fail_at=30), pause=lambda s: None).fetch_jobs()) == 30
+
+
+def test_talentbrew_parses_the_result_list():
+    from jobhunter.sources.ats import TalentBrewSource
+    html = ('<li><a href="/en/job/bengaluru/swe/47263/9" data-job-id="9"><h2>Software Engineer</h2>'
+            '<span class="section29__result-location newLoc">Bangalore, India</span></a></li>')
+    jobs = TalentBrewSource("jobs.x.com|47263|India", FakeHttp({"https://jobs.x.com": {"results": html}})).fetch_jobs()
+    assert jobs == [Job("9", "Software Engineer", "Bangalore, India", "https://jobs.x.com/en/job/bengaluru/swe/47263/9")]
+
+
+def test_http_client_does_not_retry_posts():
+    from jobhunter.core.http import HttpClient
+    assert "POST" not in HttpClient().session.get_adapter("https://x.com").max_retries.allowed_methods

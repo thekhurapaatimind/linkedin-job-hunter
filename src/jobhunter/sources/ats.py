@@ -99,13 +99,17 @@ class AshbySource(JobSource):
 class WorkdaySource(JobSource):
     """arg = ``tenant|wdN|site`` for <tenant>.<wdN>.myworkdayjobs.com/<site>.
 
-    Workday rate-limits shared CI addresses (HTTP 429), so pages are fetched slowly and a 429 is retried with a
-    growing wait (the ``Retry-After`` header when present) instead of failing the whole company.
+    Workday rate-limits shared CI addresses (HTTP 429), so the source asks for as little as possible: the first
+    page reveals the tenant's own id for the India filter, and only the filtered list is paged. Waits between
+    retries are handled here (``Retry-After`` when present). When a later page is refused, the pages already
+    read are kept instead of failing the whole company.
     """
     PAGE = 20
-    MAX_PAGES = 10
-    PAGE_PAUSE = 1.5
-    RETRY_WAITS = (6, 15, 30)
+    MAX_PAGES = 15  # NVIDIA lists about 220 engineering jobs in India
+    PAGE_PAUSE = 3
+    RETRY_WAITS = (10, 30)
+    RETRY_STATUS = (429, 500, 502, 503, 504)
+    COUNTRY = "India"
 
     def __init__(self, arg, http, pause=time.sleep):
         super().__init__(arg, http)
@@ -120,27 +124,82 @@ class WorkdaySource(JobSource):
                 return self.http.post_json(url, payload, headers=headers)
             except requests.HTTPError as exc:
                 resp = exc.response
-                if resp is None or resp.status_code != 429 or attempt == len(self.RETRY_WAITS):
+                if resp is None or resp.status_code not in self.RETRY_STATUS or attempt == len(self.RETRY_WAITS):
                     raise
                 header = (resp.headers or {}).get("Retry-After", "")
                 wait = float(header) if header.replace(".", "", 1).isdigit() else self.RETRY_WAITS[attempt]
                 self._pause(min(wait, 90))
         raise AssertionError("unreachable")
 
+    @classmethod
+    def _country_facet(cls, facets, parameter: str = "") -> Dict[str, List[str]]:
+        """The tenant's facet for COUNTRY, e.g. ``{"locationCountry": ["<id>"]}``. Groups can be nested."""
+        for item in facets or []:
+            param = item.get("facetParameter") or parameter
+            if item.get("id") and param and item.get("descriptor", "").strip().lower() == cls.COUNTRY.lower():
+                return {param: [item["id"]]}
+            found = cls._country_facet(item.get("values"), param)
+            if found:
+                return found
+        return {}
+
     def _fetch(self) -> List[Job]:
         tenant, host, site = self.arg.split("|")
         base = f"https://{tenant}.{host}.myworkdayjobs.com"
+        url = f"{base}/wday/cxs/{tenant}/{site}/jobs"
+
+        def read(facets: dict, page: int) -> dict:
+            return self._post(url, {"appliedFacets": facets, "limit": self.PAGE, "offset": page * self.PAGE,
+                                    "searchText": "engineer"})
+
+        def to_jobs(data: dict) -> List[Job]:
+            return [Job(p.get("externalPath", ""), p.get("title", ""), p.get("locationsText", ""),
+                        f"{base}/{site}{p.get('externalPath', '')}") for p in data.get("jobPostings", [])]
+
+        first = read({}, 0)
+        facets = self._country_facet(first.get("facets"))
+        out: List[Job] = [] if facets else to_jobs(first)
+        if not facets and len(out) < self.PAGE:
+            return out
+        for page in range(0 if facets else 1, self.MAX_PAGES):
+            self._pause(self.PAGE_PAUSE)
+            try:
+                jobs = to_jobs(read(facets, page))
+            except requests.HTTPError as exc:
+                if not out:
+                    raise
+                print(f"workday {tenant}: kept {len(out)} jobs, page {page + 1} refused ({exc})"[:160])
+                break
+            out += jobs
+            if len(jobs) < self.PAGE:
+                break
+        return out
+
+
+@SourceFactory.register("talentbrew")
+class TalentBrewSource(JobSource):
+    """arg = ``host|organisation id|keyword`` for TalentBrew career sites (used by Palo Alto Networks)."""
+    PAGE = 100
+    MAX_PAGES = 5
+
+    def _fetch(self) -> List[Job]:
+        host, org, keyword = self.arg.split("|")
         out: List[Job] = []
-        for page in range(self.MAX_PAGES):
-            if page:
-                self._pause(self.PAGE_PAUSE)
-            data = self._post(f"{base}/wday/cxs/{tenant}/{site}/jobs",
-                              {"appliedFacets": {}, "limit": self.PAGE, "offset": page * self.PAGE,
-                               "searchText": "engineer"})
-            posts = data.get("jobPostings", [])
-            out += [Job(p.get("externalPath", ""), p.get("title", ""), p.get("locationsText", ""),
-                        f"{base}/{site}{p.get('externalPath', '')}") for p in posts]
-            if len(posts) < self.PAGE:
+        for page in range(1, self.MAX_PAGES + 1):
+            data = self.http.get_json(
+                f"https://{host}/en/search-jobs/results",
+                params={"ActiveFacetID": 0, "CurrentPage": page, "RecordsPerPage": self.PAGE, "Distance": 50,
+                        "RadiusUnitType": 0, "Keywords": keyword, "Location": "", "ShowRadius": "False",
+                        "IsPagination": "False", "FacetType": 0, "SearchResultsModuleName": "Search Results",
+                        "SearchFiltersModuleName": "Search Filters", "SortCriteria": 1, "SortDirection": 1,
+                        "SearchType": 5, "OrganizationIds": org},
+                headers={"X-Requested-With": "XMLHttpRequest", "Referer": f"https://{host}/en/search-jobs"})
+            links = BeautifulSoup(data.get("results") or "", "html.parser").select("a[data-job-id]")
+            for a in links:
+                title, loc = a.find(["h2", "h3"]), a.select_one("[class*=location]")
+                out.append(Job(a["data-job-id"], (title or a).get_text(" ", strip=True),
+                               loc.get_text(" ", strip=True) if loc else "", f"https://{host}{a['href']}"))
+            if len(links) < self.PAGE:
                 break
         return out
 
@@ -183,23 +242,36 @@ class RipplingSource(JobSource):
 class EightfoldSource(JobSource):
     """arg = ``host|domain|location`` for Eightfold PCS career sites (used by Microsoft)."""
 
+    PAGE = 10
+    MAX_JOBS = 200
+
+    def __init__(self, arg, http, pause=time.sleep):
+        super().__init__(arg, http)
+        self._pause = pause
+
     def _fetch(self) -> List[Job]:
         host, domain, location = self.arg.split("|")
-        out = []
-        for start in range(0, 40, 10):  # newest first; 4 gentle pages catch new postings
+        out: List[Job] = []
+        for start in range(0, self.MAX_JOBS, self.PAGE):  # newest first, whole list
             if start:
-                time.sleep(2)
-            data = self.http.get_json(
-                f"https://{host}/api/pcsx/search",
-                params={"domain": domain, "query": "software engineer", "location": location, "start": start,
-                        "sort_by": "timestamp"},
-                headers={"Referer": f"https://{host}/careers", "Accept": "application/json"})
+                self._pause(2)
+            try:
+                data = self.http.get_json(
+                    f"https://{host}/api/pcsx/search",
+                    params={"domain": domain, "query": "software engineer", "location": location, "start": start,
+                            "sort_by": "timestamp"},
+                    headers={"Referer": f"https://{host}/careers", "Accept": "application/json"})
+            except requests.RequestException as exc:
+                if not out:
+                    raise
+                print(f"eightfold {domain}: kept {len(out)} jobs, next page refused ({exc})"[:160])
+                break
             positions = (data.get("data") or {}).get("positions") or []
             for j in positions:
                 locs = j.get("locations") or []
                 out.append(Job(str(j["id"]), j.get("name", ""),
                                "; ".join(locs) if isinstance(locs, list) else str(locs),
                                f"https://{host}{j.get('positionUrl') or '/careers/job/' + str(j['id'])}"))
-            if len(positions) < 10:
+            if len(positions) < self.PAGE:
                 break
         return out

@@ -23,6 +23,7 @@ from jobhunter.storage.watch_state import CompanyWatchState, JsonWatchStateStore
 from jobhunter.tracker.career_tracker import CareerTracker
 
 MAX_ALERTS_PER_COMPANY = 6   # more new roles than this in one run are sent as one digest
+RATE_LIMIT_WAIT = 90         # seconds before rate-limited companies get one more try at the end of a pass
 FAIL_ALERT_AFTER = 8         # consecutive failed runs before a "source is broken" alert
 PRUNE_AFTER_DAYS = 45
 
@@ -33,7 +34,7 @@ class CareerWatchPipeline(Pipeline[Company]):
     def __init__(self, companies: Iterable[Company], store: JsonWatchStateStore, notifier: Notifier,
                  matcher: RoleMatcher, http: HttpClient, tracker: Optional[CareerTracker] = None,
                  clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
-                 pause: Callable[[float], None] = time.sleep):
+                 pause: Callable[[float], None] = time.sleep, rate_limited_file: str = ""):
         super().__init__()
         self.companies = list(companies)
         self.store, self.notifier, self.matcher, self.http, self.tracker = store, notifier, matcher, http, tracker
@@ -41,6 +42,8 @@ class CareerWatchPipeline(Pipeline[Company]):
         self._pause = pause
         self.state = WatchState()
         self.log: List[str] = []
+        self.rate_limited: List[Company] = []
+        self.rate_limited_file = rate_limited_file  # names still refused, so CI can retry from another address
 
     def build_source(self, spec: SourceSpec) -> JobSource:
         return SourceFactory.create(spec, self.http)
@@ -53,10 +56,29 @@ class CareerWatchPipeline(Pipeline[Company]):
         return self.companies
 
     def process(self, company: Company) -> None:
-        self.log.append(self.watch(company))
+        line = self.watch(company)
+        if ": FAILED" in line and "429" in line:
+            self.rate_limited.append(company)
+        else:
+            self.log.append(line)
         self._pause(0.5)
 
+    def _retry_rate_limited(self) -> None:
+        """One more try for companies whose site answered 429, after the rest of the pass gave it time to cool."""
+        if not self.rate_limited:
+            return
+        self._pause(RATE_LIMIT_WAIT)
+        for company in self.rate_limited:
+            entry = self.state.for_company(company.name)
+            entry.fails = max(0, entry.fails - 1)  # both tries count as one failed pass
+            self.log.append(self.watch(company))
+        self.rate_limited = [c for c in self.rate_limited if self.state.for_company(c.name).fails]
+        if self.rate_limited_file:
+            with open(self.rate_limited_file, "w", encoding="utf-8") as fh:
+                fh.write(",".join(c.name for c in self.rate_limited))
+
     def finish(self) -> int:
+        self._retry_rate_limited()
         self.store.save(self.state)
         if self.tracker:
             try:

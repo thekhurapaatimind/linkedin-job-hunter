@@ -71,4 +71,5 @@ class App:
         companies: List[Company] = [c for c in targets_for(self.s.candidate) if not wanted or c.name.lower() in wanted]
         return CareerWatchPipeline(companies, JsonWatchStateStore(self.s.watch_state_path), self.notifier,
                                    RoleMatcher(self.s.all_locations, self.s.alert_all_cities), self.http,
-                                   tracker=self.tracker() if self.s.google_sheet_id else None)
+                                   tracker=self.tracker() if self.s.google_sheet_id else None,
+                                   rate_limited_file=self.s.rate_limited_file)

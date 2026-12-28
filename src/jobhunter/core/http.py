@@ -17,8 +17,10 @@ class HttpClient:
     def __init__(self, timeout: float = 25, retries: int = 3, session: Optional[requests.Session] = None):
         self.timeout = timeout
         self.session = session or requests.Session()
+        # POST is left out: the only POST source (Workday) waits between its own retries, and retrying in both
+        # places turned one refused request into 16.
         retry = Retry(total=retries, backoff_factor=2, status_forcelist=(429, 500, 502, 503, 504),
-                      allowed_methods=("GET", "POST", "HEAD"), respect_retry_after_header=True, raise_on_status=False)
+                      allowed_methods=("GET", "HEAD"), respect_retry_after_header=True, raise_on_status=False)
         self.session.mount("https://", HTTPAdapter(max_retries=retry))
         self.session.headers.update(DEFAULT_HEADERS)
 

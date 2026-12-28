@@ -15,6 +15,9 @@ on:
       only:
         description: 'Optional comma-separated company names (e.g. Rubrik,Stripe)'
         default: ''
+      attempt:
+        description: 'Set by the workflow itself: which retry of rate-limited companies this is'
+        default: '0'
 
 permissions:
   contents: write
@@ -74,6 +77,7 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           CAREER_SCORE_MODEL: ${{ vars.CAREER_SCORE_MODEL }}
           ONLY: ${{ github.event.inputs.only }}
+          CAREER_RATE_LIMITED_FILE: ${{ runner.temp }}/rate_limited.txt
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -89,3 +93,17 @@ jobs:
             sleep $((i * 5))
           done
           echo "::warning::Could not push data/career_state_aayushi.json"
+
+      # Workday refuses some GitHub machines outright (HTTP 429 on the first request). A new run gets a new machine
+      # and address, so the refused companies alone are tried again, at most three times.
+      - name: Retry rate-limited companies from another machine
+        if: ${{ success() && github.ref == 'refs/heads/main' && github.event.inputs.mode != 'discover' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ATTEMPT: ${{ github.event.inputs.attempt || '0' }}
+          LIST: ${{ runner.temp }}/rate_limited.txt
+        run: |
+          names=$(cat "$LIST" 2>/dev/null || true)
+          [ -n "$names" ] || { echo "Nothing to retry"; exit 0; }
+          [ "$ATTEMPT" -lt 3 ] || { echo "Still refused after three retries: $names"; exit 0; }
+          gh workflow run career_watch_aayushi.yml --ref main -f only="$names" -f attempt=$((ATTEMPT + 1))

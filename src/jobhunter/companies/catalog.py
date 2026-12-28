@@ -3,6 +3,7 @@
 Source kinds and their argument (see ``jobhunter.sources``):
   greenhouse <board slug> | lever <slug> | ashby <slug> | jobvite <slug> | rippling <slug>
   workday <tenant>|<wdN>|<site> | eightfold <host>|<domain>|<location>
+  talentbrew <host>|<organisation id>|<keyword>
   atlassian | microsoft | google | deshaw   (company-specific endpoints, no argument)
 """
 from jobhunter.companies.company import company
@@ -56,7 +57,7 @@ AAYUSHI_TARGETS = (
     company("Adobe", ("workday", "adobe|wd5|external_experienced")),
     company("NVIDIA", ("workday", "nvidia|wd5|NVIDIAExternalCareerSite")),
     company("Salesforce", ("workday", "salesforce|wd12|External_Career_Site")),
-    company("Palo Alto Networks", ("workday", "paloaltonetworks|wd1|External")),
+    company("Palo Alto Networks", ("talentbrew", "jobs.paloaltonetworks.com|47263|India")),
     # Added 22 Dec: 20 more Bengaluru employers that hire at 2-4 years (product, infra and fintech). Slugs are best
     # guesses with fallbacks; confirm with the "discover" run and prune any that fail.
     company("Glean", ("greenhouse", "gleanwork")),
