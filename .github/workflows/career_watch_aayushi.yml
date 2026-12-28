@@ -95,7 +95,7 @@ jobs:
           echo "::warning::Could not push data/career_state_aayushi.json"
 
       # Workday refuses some GitHub machines outright (HTTP 429 on the first request). A new run gets a new machine
-      # and address, so the refused companies alone are tried again, at most twice.
+      # and address, so the refused companies alone are tried again, at most three times.
       - name: Retry rate-limited companies from another machine
         if: ${{ success() && github.ref == 'refs/heads/main' && github.event.inputs.mode != 'discover' }}
         env:
@@ -105,5 +105,5 @@ jobs:
         run: |
           names=$(cat "$LIST" 2>/dev/null || true)
           [ -n "$names" ] || { echo "Nothing to retry"; exit 0; }
-          [ "$ATTEMPT" -lt 2 ] || { echo "Still refused after two retries: $names"; exit 0; }
+          [ "$ATTEMPT" -lt 3 ] || { echo "Still refused after three retries: $names"; exit 0; }
           gh workflow run career_watch_aayushi.yml --ref main -f only="$names" -f attempt=$((ATTEMPT + 1))
