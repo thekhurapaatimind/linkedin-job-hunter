@@ -155,6 +155,9 @@ class CareerWatchPipeline(Pipeline[Company]):
                 if matching:  # one description, to show that this source can be scored
                     pick = next((j for j in matching if not self.matcher.is_stretch(j.title)), matching[0])
                     text = source.description(pick)
+                    if not text and pick is not matching[-1]:  # one posting can be a placeholder; try another
+                        pick = matching[-1]
+                        text = source.description(pick)
                     print(f"    description: {len(text)} chars, {source.location(pick)[:60]} | {pick.title[:40]} | "
                           f"{text[:80]}")
                 if verbose:
