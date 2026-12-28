@@ -34,7 +34,7 @@ class CareerWatchPipeline(Pipeline[Company]):
     def __init__(self, companies: Iterable[Company], store: JsonWatchStateStore, notifier: Notifier,
                  matcher: RoleMatcher, http: HttpClient, tracker: Optional[CareerTracker] = None,
                  clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
-                 pause: Callable[[float], None] = time.sleep):
+                 pause: Callable[[float], None] = time.sleep, rate_limited_file: str = ""):
         super().__init__()
         self.companies = list(companies)
         self.store, self.notifier, self.matcher, self.http, self.tracker = store, notifier, matcher, http, tracker
@@ -43,6 +43,7 @@ class CareerWatchPipeline(Pipeline[Company]):
         self.state = WatchState()
         self.log: List[str] = []
         self.rate_limited: List[Company] = []
+        self.rate_limited_file = rate_limited_file  # names still refused, so CI can retry from another address
 
     def build_source(self, spec: SourceSpec) -> JobSource:
         return SourceFactory.create(spec, self.http)
@@ -71,7 +72,10 @@ class CareerWatchPipeline(Pipeline[Company]):
             entry = self.state.for_company(company.name)
             entry.fails = max(0, entry.fails - 1)  # both tries count as one failed pass
             self.log.append(self.watch(company))
-        self.rate_limited = []
+        self.rate_limited = [c for c in self.rate_limited if self.state.for_company(c.name).fails]
+        if self.rate_limited_file:
+            with open(self.rate_limited_file, "w", encoding="utf-8") as fh:
+                fh.write(",".join(c.name for c in self.rate_limited))
 
     def finish(self) -> int:
         self._retry_rate_limited()

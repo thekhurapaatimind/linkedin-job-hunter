@@ -104,13 +104,13 @@ jobs:
             echo "::warning::Could not push data/career_state.json"
           }
           # Aayushi's watcher has its own cron, which GitHub also starts hours late. Start it from here when its
-          # last run is 3.5 hours old, so it keeps its 4-hour rhythm from 06:00 IST.
+          # last run is 3 hours old, so it keeps its 4-hour rhythm from 06:00 IST.
           start_aayushi_if_due() {
             [ "$GITHUB_REF" = "refs/heads/main" ] || return 0
             last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/career_watch_aayushi.yml/runs?per_page=1" \
                    -q '.workflow_runs[0].created_at' 2>/dev/null) || return 0
             [ -n "$last" ] || return 0
-            if [ $(( $(date +%s) - $(date -d "$last" +%s) )) -ge 12600 ]; then
+            if [ $(( $(date +%s) - $(date -d "$last" +%s) )) -ge 10800 ]; then
               gh workflow run career_watch_aayushi.yml --ref main || echo "::warning::could not start Aayushi's watcher"
             fi
           }

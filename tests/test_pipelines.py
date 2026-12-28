@@ -183,3 +183,19 @@ def test_rate_limited_company_gets_one_more_try_in_the_same_pass(tmp_path):
     p = w.run()
     assert len(calls) == 2 and "baseline" in p.log[0] and len(p.log) == 1
     assert w.store.load().for_company("Acme").fails == 0
+
+
+def test_company_still_refused_is_written_for_a_retry_elsewhere(tmp_path):
+    w = Watch(tmp_path, [[job(1)]])
+
+    def refuse():
+        raise RuntimeError("429 Client Error: Too Many Requests")
+
+    w.src._fetch = refuse
+    out = tmp_path / "limited.txt"
+    p = CareerWatchPipeline([w.company], w.store, w.notifier, RoleMatcher(), http=None, pause=lambda s: None,
+                            rate_limited_file=str(out))
+    p.build_source = lambda spec: w.src
+    p.run()
+    assert out.read_text() == "Acme"
+    assert w.store.load().for_company("Acme").fails == 1  # two tries in one pass count once

@@ -105,7 +105,7 @@ class WorkdaySource(JobSource):
     read are kept instead of failing the whole company.
     """
     PAGE = 20
-    MAX_PAGES = 10
+    MAX_PAGES = 15  # NVIDIA lists about 220 engineering jobs in India
     PAGE_PAUSE = 3
     RETRY_WAITS = (10, 30)
     RETRY_STATUS = (429, 500, 502, 503, 504)

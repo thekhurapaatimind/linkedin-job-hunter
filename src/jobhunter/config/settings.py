@@ -66,6 +66,7 @@ class Settings:
     # files
     jobs_db_path: str = "data/jobs.db"
     watch_state_path: str = "data/career_state.json"
+    rate_limited_file: str = ""  # where a watch pass writes the names of companies that still answer 429
     tracker_seed_path: str = "data/tracker_seed.json"
     step_summary_path: str = ""
 
@@ -102,6 +103,7 @@ class Settings:
             candidate=g("CANDIDATE", "abhinav").strip().lower(),
             jobs_db_path=g("JOBS_DB_PATH", cls.jobs_db_path),
             watch_state_path=g("CAREER_STATE_FILE", cls.watch_state_path),
+            rate_limited_file=g("CAREER_RATE_LIMITED_FILE", ""),
             tracker_seed_path=g("TRACKER_SEED_FILE", cls.tracker_seed_path),
             step_summary_path=g("GITHUB_STEP_SUMMARY"),
         )
