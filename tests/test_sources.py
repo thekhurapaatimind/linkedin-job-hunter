@@ -226,3 +226,10 @@ def test_refused_site_is_not_asked_again_in_the_same_run():
     src = EightfoldSource("h|d|India", Http(), pause=lambda s: None)
     job = Job("1", "Engineer", "India", "u")
     assert src.description(job) == "" and src.description(job) == "" and len(calls) == 1
+
+
+def test_talentbrew_description_comes_from_the_posting_block():
+    from jobhunter.sources.ats import TalentBrewSource
+    page = "<header>menu<main><div class='ats-description'><p>" + "Java and Python. " * 30 + "</p></div></main>"
+    src = TalentBrewSource("h|1|India", FakeHttp(text_by_url={"https://h/": page}))
+    assert src.description(Job("1", "Engineer", "India", "https://h/j")).startswith("Java and Python.")

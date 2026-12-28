@@ -9,7 +9,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from jobhunter.core.models import Job
-from jobhunter.core.text import html_to_text
+from jobhunter.core.text import html_to_text, page_description
 from jobhunter.sources.base import JobSource, SourceFactory
 
 
@@ -198,6 +198,14 @@ class TalentBrewSource(JobSource):
     """arg = ``host|organisation id|keyword`` for TalentBrew career sites (used by Palo Alto Networks)."""
     PAGE = 100
     MAX_PAGES = 5
+
+    def _description(self, job: Job) -> str:
+        page = self.http.get_text(job.url)
+        block = BeautifulSoup(page, "html.parser").select_one(".ats-description, .job-description")
+        text = html_to_text(str(block)) if block else page_description(page)
+        if len(text) < 300:
+            raise ValueError(f"no description in a {len(page)}-character page")
+        return text
 
     def _fetch(self) -> List[Job]:
         host, org, keyword = self.arg.split("|")
