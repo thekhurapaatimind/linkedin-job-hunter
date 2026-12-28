@@ -139,3 +139,60 @@ def test_aayushi_policy_allows_hyderabad_and_pune_but_not_gurugram():
         assert policy.decide(row, set(), "Acme")[0] == "Shortlisted", city
     gurugram = _row(Status="New", Match_Score="80", Location="Gurugram", Bangalore="No")
     assert policy.decide(gurugram, set(), "Acme")[0] == "Skipped"
+
+
+class PageSource(StubSource):
+    """A site that rations requests: descriptions are read one page at a time."""
+
+    def __init__(self, jobs):
+        super().__init__(script=[jobs])
+        self.read = []
+
+    def _description(self, job):
+        self.read.append(job.id)
+        return "2+ years of experience with Java"
+
+    def location(self, job):
+        return "India, Pune; India, Bengaluru" if job.id in self.read else job.location
+
+
+def _aayushi_tracker(gw, score=80):
+    from jobhunter.tracker.triage import policy_for
+    scorer = MatchScorer(ScriptedLLM({"score": score, "min_years": 2, "reason": "Java"}), ABHINAV)
+    return CareerTracker(gw, scorer, policy=policy_for("aayushi"))
+
+
+def test_senior_titles_are_skipped_without_reading_them_and_the_rest_are_scored():
+    gw = FakeGateway()
+    jobs = [Job("1", "Senior Software Engineer", "2 Locations", "u1"), Job("2", "Software Engineer", "2 Locations", "u2")]
+    src = PageSource(jobs)
+    tracker = _aayushi_tracker(gw)
+    tracker.stage("Acme", src, jobs)
+    tracker.flush()
+    rows = gw.book().tabs["Acme"].rows
+    assert src.read == ["2"]
+    assert rows[1][COL["Status"]] == "Skipped" and "senior" in rows[1][COL["Notes"]]
+    assert rows[2][COL["Match Score"]] == 80 and rows[2][COL["Bangalore"]] == "Yes"
+    assert rows[2][COL["Status"]] == "Shortlisted"  # "2 Locations" was resolved to Bengaluru before triage
+    tracker.stage("Acme", src, jobs)
+    tracker.flush()
+    assert src.read == ["2"]  # a skipped row is never read later
+
+
+def test_senior_titles_still_scored_on_open_boards_and_for_abhinav():
+    from jobhunter.tracker.triage import policy_for
+    jobs = [Job("1", "Senior Software Engineer", "Bengaluru", "u1")]
+    open_board = PageSource(jobs)
+    open_board.open_descriptions = True
+    assert _aayushi_tracker(FakeGateway()).sync_company("Acme", open_board, jobs, budget=5) == (1, 1)
+    abhinav = CareerTracker(FakeGateway(), MatchScorer(ScriptedLLM({"score": 80}), ABHINAV), policy=policy_for("abhinav"))
+    assert abhinav.sync_company("Acme", PageSource(jobs), jobs, budget=5) == (1, 1)
+
+
+def test_senior_member_is_not_senior_and_any_india_is_eligible():
+    from jobhunter.tracker.triage import policy_for
+    p = policy_for("aayushi")
+    assert not p.skips_title("Senior Member Technical") and p.skips_title("Sr. Software Engineer")
+    for loc in ("India", "India, Multiple Locations, Multiple Locations"):
+        assert p.decide(_row(Status="New", Match_Score="80", Location=loc), set(), "Acme")[0] == "Shortlisted"
+    assert p.decide(_row(Status="New", Match_Score="80", Location="India, Mumbai"), set(), "Acme")[0] == "Skipped"

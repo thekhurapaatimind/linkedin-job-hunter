@@ -144,13 +144,22 @@ class CareerWatchPipeline(Pipeline[Company]):
         for company in self.companies:
             for spec in company.sources:
                 try:
-                    jobs, status = self.build_source(spec).fetch_jobs(), "ok"
+                    source = self.build_source(spec)
+                    jobs, status = source.fetch_jobs(), "ok"
                 except Exception as exc:  # noqa: BLE001
                     jobs, status = [], f"ERR {type(exc).__name__}: {str(exc)[:60]}"
                 matching = [j for j in jobs if self.matcher.matches(j)]
                 sample = " | ".join(f"{j.title} [{j.location[:25]}]" for j in matching[:3])
                 print(f"{company.name:16} {str(spec):28} {len(jobs):>5} {len(matching):>6}  "
                       f"{sample if status == 'ok' else status}")
+                if matching:  # one description, to show that this source can be scored
+                    pick = next((j for j in matching if not self.matcher.is_stretch(j.title)), matching[0])
+                    text = source.description(pick)
+                    if not text and pick is not matching[-1]:  # one posting can be a placeholder; try another
+                        pick = matching[-1]
+                        text = source.description(pick)
+                    print(f"    description: {len(text)} chars, {source.location(pick)[:60]} | {pick.title[:40]} | "
+                          f"{text[:80]}")
                 if verbose:
                     for j in jobs:
                         print(f"    - {j.title} [{j.location}] match={self.matcher.matches(j)}")

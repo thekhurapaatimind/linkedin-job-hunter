@@ -9,12 +9,13 @@ import requests
 from bs4 import BeautifulSoup
 
 from jobhunter.core.models import Job
-from jobhunter.core.text import html_to_text
+from jobhunter.core.text import html_to_text, page_description
 from jobhunter.sources.base import JobSource, SourceFactory
 
 
 @SourceFactory.register("greenhouse")
 class GreenhouseSource(JobSource):
+    open_descriptions = True
     API = "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs"
 
     def _fetch(self) -> List[Job]:
@@ -55,6 +56,7 @@ class GreenhouseSource(JobSource):
 
 @SourceFactory.register("lever")
 class LeverSource(JobSource):
+    open_descriptions = True
     def _fetch(self) -> List[Job]:
         data = self.http.get_json(f"https://api.lever.co/v0/postings/{self.arg}?mode=json")
         return [Job(j["id"], j.get("text", ""), (j.get("categories") or {}).get("location") or "",
@@ -70,6 +72,7 @@ class LeverSource(JobSource):
 
 @SourceFactory.register("ashby")
 class AshbySource(JobSource):
+    open_descriptions = True
     def __init__(self, arg, http):
         super().__init__(arg, http)
         self._descriptions: Dict[str, str] = {}
@@ -114,6 +117,20 @@ class WorkdaySource(JobSource):
     def __init__(self, arg, http, pause=time.sleep):
         super().__init__(arg, http)
         self._pause = pause
+        self._locations: Dict[str, str] = {}
+
+    def _description(self, job: Job) -> str:
+        tenant, host, site = self.arg.split("|")
+        self._pause(self.PAGE_PAUSE)
+        info = self.http.get_json(f"https://{tenant}.{host}.myworkdayjobs.com/wday/cxs/{tenant}/{site}{job.id}",
+                                  headers={"Accept": "application/json"}).get("jobPostingInfo") or {}
+        # the list only says "2 Locations"; the posting names them
+        self._locations[job.id] = "; ".join(p for p in [info.get("location"), *(info.get("additionalLocations") or [])]
+                                            if p)
+        return html_to_text(info.get("jobDescription", ""))
+
+    def location(self, job: Job) -> str:
+        return self._locations.get(job.id) or job.location
 
     def _post(self, url: str, payload: dict) -> dict:
         base = url.split("/wday/")[0]
@@ -182,6 +199,14 @@ class TalentBrewSource(JobSource):
     PAGE = 100
     MAX_PAGES = 5
 
+    def _description(self, job: Job) -> str:
+        page = self.http.get_text(job.url)
+        block = BeautifulSoup(page, "html.parser").select_one(".ats-description, .job-description")
+        text = html_to_text(str(block)) if block else page_description(page)
+        if len(text) < 300:
+            raise ValueError(f"no description in a {len(page)}-character page")
+        return text
+
     def _fetch(self) -> List[Job]:
         host, org, keyword = self.arg.split("|")
         out: List[Job] = []
@@ -224,8 +249,15 @@ class JobviteSource(JobSource):
 
 @SourceFactory.register("rippling")
 class RipplingSource(JobSource):
+    API = "https://api.rippling.com/platform/api/ats/v1/board/{slug}/jobs"
+
+    def _description(self, job: Job) -> str:
+        data = self.http.get_json(f"{self.API.format(slug=self.arg)}/{job.id}").get("description") or ""
+        parts = [data.get("role"), data.get("company")] if isinstance(data, dict) else [data]
+        return html_to_text(" ".join(p for p in parts if p))
+
     def _fetch(self) -> List[Job]:
-        data = self.http.get_json(f"https://api.rippling.com/platform/api/ats/v1/board/{self.arg}/jobs")
+        data = self.http.get_json(self.API.format(slug=self.arg))
         items = data if isinstance(data, list) else data.get("jobs") or data.get("results") or []
         out = []
         for j in items:
@@ -248,6 +280,14 @@ class EightfoldSource(JobSource):
     def __init__(self, arg, http, pause=time.sleep):
         super().__init__(arg, http)
         self._pause = pause
+
+    def _description(self, job: Job) -> str:
+        host, domain, _ = self.arg.split("|")
+        self._pause(2)
+        data = self.http.get_json(f"https://{host}/api/pcsx/position_details",
+                                  params={"position_id": job.id, "domain": domain, "hl": "en"},
+                                  headers={"Referer": job.url, "Accept": "application/json"})
+        return html_to_text((data.get("data") or {}).get("jobDescription", ""))
 
     def _fetch(self) -> List[Job]:
         host, domain, location = self.arg.split("|")
