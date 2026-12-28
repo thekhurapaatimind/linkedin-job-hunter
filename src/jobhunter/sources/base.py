@@ -13,6 +13,7 @@ from typing import Callable, ClassVar, Dict, List, Type
 
 from jobhunter.core.http import HttpClient
 from jobhunter.core.models import Job
+from jobhunter.core.text import page_description
 
 
 @dataclass(frozen=True)
@@ -28,10 +29,13 @@ class JobSource(ABC):
     """Template method: ``fetch_jobs`` = ``_fetch`` (subclass) + normalisation (here)."""
 
     kind: ClassVar[str] = ""
+    # True when descriptions come from an open API that never refuses us, so every match can be read and scored.
+    open_descriptions: ClassVar[bool] = False
 
     def __init__(self, arg: str, http: HttpClient):
         self.arg = arg
         self.http = http
+        self._refused = False
 
     def fetch_jobs(self) -> List[Job]:
         return [job.normalized() for job in self._fetch()]
@@ -41,8 +45,27 @@ class JobSource(ABC):
         """All open roles the source lists (unfiltered)."""
 
     def description(self, job: Job) -> str:
-        """Plain-text job description, or '' when the source has no description endpoint."""
-        return ""
+        """Plain-text job description, or '' when it cannot be read (the row then stays unscored).
+
+        Once a site refuses a request it is left alone for the rest of the run.
+        """
+        if self._refused:
+            return ""
+        try:
+            return self._description(job)
+        except Exception as exc:  # noqa: BLE001 - a missing description only means no score
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            self._refused = status in (403, 429)
+            print(f"[Description] {self.kind} / {job.title}: {exc}"[:200])
+            return ""
+
+    def _description(self, job: Job) -> str:
+        """Default: read the public job page. Sources with a description endpoint override this."""
+        return page_description(self.http.get_text(job.url)) if job.url else ""
+
+    def location(self, job: Job) -> str:
+        """The job's location; sources that only learn the full list with the description override this."""
+        return job.location
 
 
 class SourceFactory:

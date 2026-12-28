@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import Dict, Iterable, List, Optional, Tuple
 
@@ -20,9 +20,11 @@ from jobhunter.sinks.google_sheets import SheetsGateway
 from jobhunter.sources.base import JobSource
 from jobhunter.tracker.layout import (COL, HEADERS, LOG_HEADERS, LOG_TAB, company_tab_format, letter,
                                       log_tab_format)
-from jobhunter.tracker.triage import FINISHED, TriagePolicy
+from jobhunter.tracker.triage import FINISHED, SENIOR_NOTE, TriagePolicy
 
 _BLR = re.compile(r"\b(bengaluru|bangalore)\b", re.I)
+_COUNT_ONLY = re.compile(r"^\d+ locations?$", re.I)
+DEAD = {"Skipped", "Closed", "Rejected"}
 _SEED_PLACEHOLDER = "Seeded from Gmail; role no longer"
 
 
@@ -157,11 +159,23 @@ class CareerTracker:
             r = row_of.get(job.id) or row_of.get(job.url)
             existing = _pad(values[r - 1]) if r else None
             res, years = None, None
-            if (existing is None or not existing[COL["Match Score"]]) and scored < budget:
+            status = "New" if existing is None else (existing[COL["Status"]].strip() or "New")
+            unscored = existing is None or not existing[COL["Match Score"]]
+            too_senior = unscored and not source.open_descriptions and self.policy.skips_title(job.title)
+            # rows already skipped, closed or rejected are not worth a request or a scoring call
+            if unscored and not too_senior and status not in DEAD and scored < budget:
                 res, years = self._score(company, source, job)
                 scored += bool(res)
+                job = replace(job, location=source.location(job))
             if existing is None:
-                new_rows.append(self._new_row(job, res, years))
+                row = self._new_row(job, res, years)
+                if too_senior:
+                    row[COL["Status"]], row[COL["Notes"]] = "Skipped", SENIOR_NOTE
+                new_rows.append(row)
+            elif too_senior and status == "New":
+                updates += [{"range": f"{letter('Status')}{r}", "values": [["Skipped"]]},
+                            {"range": f"{letter('Last Update')}{r}", "values": [[_today()]]},
+                            {"range": f"{letter('Notes')}{r}", "values": [[SENIOR_NOTE]]}]
             else:
                 updates += self._fill_blanks(r, existing, job, res, years)
         if new_rows:
@@ -194,8 +208,11 @@ class CareerTracker:
         out = []
         if job.url and not existing[COL["Job URL"]]:
             out.append(cell("Job URL", job.url))
-        if job.location and not existing[COL["Location"]]:
+        old_location = existing[COL["Location"]]
+        if job.location and (not old_location or _COUNT_ONLY.match(old_location)) and job.location != old_location:
             out.append(cell("Location", job.location))
+            if _BLR.search(job.location):
+                out.append(cell("Bangalore", "Yes"))
         if existing[COL["Notes"]].startswith(_SEED_PLACEHOLDER):
             out.append(cell("Notes", "Seeded from Gmail receipt"))
         if res and not existing[COL["Match Score"]]:

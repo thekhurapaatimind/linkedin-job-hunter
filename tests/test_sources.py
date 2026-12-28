@@ -184,3 +184,43 @@ def test_talentbrew_parses_the_result_list():
 def test_http_client_does_not_retry_posts():
     from jobhunter.core.http import HttpClient
     assert "POST" not in HttpClient().session.get_adapter("https://x.com").max_retries.allowed_methods
+
+
+def test_page_description_prefers_job_posting_and_ignores_empty_shells():
+    from jobhunter.core.text import page_description
+    ld = '<script type="application/ld+json">{"@type": "JobPosting", "description": "&lt;p&gt;Java, 2+ years&lt;/p&gt;"}</script>'
+    assert page_description(f"<html><head>{ld}</head><body>menu</body></html>") == "Java, 2+ years"
+    assert page_description("<html><body><div id='app'></div><nav>Jobs</nav></body></html>") == ""
+    assert "experience" in page_description("<main>" + "Backend role, 3 years of experience. " * 30 + "</main>")
+
+
+def test_workday_description_names_the_locations():
+    from jobhunter.sources.ats import WorkdaySource
+
+    class Http:
+        def get_json(self, url, **kw):
+            assert url == "https://t.wd1.myworkdayjobs.com/wday/cxs/t/s/job/x_1"
+            return {"jobPostingInfo": {"jobDescription": "<p>Java</p>", "location": "India, Pune",
+                                       "additionalLocations": ["India, Bengaluru"]}}
+
+    job = Job("/job/x_1", "Engineer", "2 Locations", "u")
+    src = WorkdaySource("t|wd1|s", Http(), pause=lambda s: None)
+    assert src.description(job) == "Java" and src.location(job) == "India, Pune; India, Bengaluru"
+
+
+def test_refused_site_is_not_asked_again_in_the_same_run():
+    import requests
+
+    from jobhunter.sources.ats import EightfoldSource
+    calls = []
+
+    class Http:
+        def get_json(self, url, **kw):
+            calls.append(url)
+            resp = requests.Response()
+            resp.status_code = 429
+            raise requests.HTTPError("429", response=resp)
+
+    src = EightfoldSource("h|d|India", Http(), pause=lambda s: None)
+    job = Job("1", "Engineer", "India", "u")
+    assert src.description(job) == "" and src.description(job) == "" and len(calls) == 1
