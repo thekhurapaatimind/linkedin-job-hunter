@@ -167,3 +167,19 @@ def test_company_without_sources_is_not_monitored(tmp_path):
     w = Watch(tmp_path, [[]], sources=())
     p = w.run()
     assert "NOT MONITORED" in p.log[0] and "Acme" not in json.loads(open(w.store.path).read())["companies"]
+
+
+def test_rate_limited_company_gets_one_more_try_in_the_same_pass(tmp_path):
+    w = Watch(tmp_path, [[job(1)]])
+    calls = []
+
+    def fetch():
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("429 Client Error: Too Many Requests")
+        return [job(1)]
+
+    w.src._fetch = fetch
+    p = w.run()
+    assert len(calls) == 2 and "baseline" in p.log[0] and len(p.log) == 1
+    assert w.store.load().for_company("Acme").fails == 0

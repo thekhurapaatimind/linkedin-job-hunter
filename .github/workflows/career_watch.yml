@@ -3,7 +3,8 @@ name: Career Page Watcher
 on:
   schedule:
     # Backstop only: starts a self-looping run (every 2 h) if none is alive. GitHub delays and skips cron runs.
-    # UTC times = 06:07, 09:07, 12:07, 15:07, 18:07, 21:07 IST. Nothing is started between 00:00 and 06:00 IST.
+    # UTC times = 06:07, 09:07, 12:07, 15:07, 18:07, 21:07 IST. The loop itself stays alive overnight and makes
+    # no passes between 00:00 and 06:00 IST.
     - cron: '37 0,3,6,9,12,15 * * *'
   workflow_dispatch:
     inputs:
@@ -82,6 +83,7 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           CAREER_SCORE_MODEL: ${{ vars.CAREER_SCORE_MODEL }}
           ONLY: ${{ github.event.inputs.only }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # GitHub's cron is best-effort and fires only every few hours on quiet repos, so a scheduled or
           # looping run stays alive and repeats the watch every 2 hours itself (not between 00:00 and 06:00 IST).
           LOOP: ${{ github.event_name == 'schedule' || github.event.inputs.loop == 'true' }}
@@ -101,22 +103,43 @@ jobs:
             done
             echo "::warning::Could not push data/career_state.json"
           }
+          # Aayushi's watcher has its own cron, which GitHub also starts hours late. Start it from here when its
+          # last run is 3.5 hours old, so it keeps its 4-hour rhythm from 06:00 IST.
+          start_aayushi_if_due() {
+            [ "$GITHUB_REF" = "refs/heads/main" ] || return 0
+            last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/career_watch_aayushi.yml/runs?per_page=1" \
+                   -q '.workflow_runs[0].created_at' 2>/dev/null) || return 0
+            [ -n "$last" ] || return 0
+            if [ $(( $(date +%s) - $(date -d "$last" +%s) )) -ge 12600 ]; then
+              gh workflow run career_watch_aayushi.yml --ref main || echo "::warning::could not start Aayushi's watcher"
+            fi
+          }
           start=$(date +%s)
           while true; do
-            # quiet hours: no passes and no restart between 00:00 and 06:00 IST (cron restarts at 06:07 IST)
-            if [ "$(TZ=Asia/Kolkata date +%-H)" -lt 6 ]; then
-              echo "quiet=true" >> "$GITHUB_OUTPUT"; echo "Quiet hours (IST): stopping loop"; break
+            left=$(( 315 * 60 - ($(date +%s) - start) ))  # stop ~30 min before the 345 min job limit
+            # Quiet hours: no passes between 00:00 and 06:00 IST. The loop waits here instead of stopping, because
+            # GitHub started the 06:07 cron run 5 to 7 hours late and the whole morning was missed.
+            if [ "$LOOP" = "true" ] && [ "$(TZ=Asia/Kolkata date +%-H)" -lt 6 ]; then
+              wait=$(( $(TZ=Asia/Kolkata date -d '06:00' +%s) - $(date +%s) ))
+              if [ "$wait" -gt "$left" ]; then
+                echo "Quiet hours (IST): waiting, the next run continues"; sleep "$left"; break
+              fi
+              echo "Quiet hours (IST): waiting $((wait / 60)) min until 06:00"; sleep "$wait"; continue
             fi
             python -m jobhunter watch --only "$ONLY" || echo "::warning::watch pass failed"
             commit_state
             [ "$LOOP" = "true" ] || exit 0
-            # stop ~25 min before the 345 min job limit so the next run can take over
-            [ $(( $(date +%s) - start )) -ge $(( 315 * 60 )) ] && break
+            start_aayushi_if_due
+            left=$(( 315 * 60 - ($(date +%s) - start) ))
+            if [ "$left" -le 7200 ]; then
+              [ "$left" -gt 0 ] && sleep "$left"
+              break
+            fi
             sleep 7200
           done
 
       - name: Start the next looping run
-        if: ${{ always() && steps.watch.outputs.quiet != 'true' && (github.event_name == 'schedule' || github.event.inputs.loop == 'true') }}
+        if: ${{ always() && (github.event_name == 'schedule' || github.event.inputs.loop == 'true') }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run career_watch.yml --ref main -f loop=true
