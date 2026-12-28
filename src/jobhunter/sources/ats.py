@@ -241,8 +241,15 @@ class JobviteSource(JobSource):
 
 @SourceFactory.register("rippling")
 class RipplingSource(JobSource):
+    API = "https://api.rippling.com/platform/api/ats/v1/board/{slug}/jobs"
+
+    def _description(self, job: Job) -> str:
+        data = self.http.get_json(f"{self.API.format(slug=self.arg)}/{job.id}").get("description") or ""
+        parts = [data.get("role"), data.get("company")] if isinstance(data, dict) else [data]
+        return html_to_text(" ".join(p for p in parts if p))
+
     def _fetch(self) -> List[Job]:
-        data = self.http.get_json(f"https://api.rippling.com/platform/api/ats/v1/board/{self.arg}/jobs")
+        data = self.http.get_json(self.API.format(slug=self.arg))
         items = data if isinstance(data, list) else data.get("jobs") or data.get("results") or []
         out = []
         for j in items:

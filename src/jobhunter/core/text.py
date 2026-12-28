@@ -40,8 +40,10 @@ def page_description(page: str) -> str:
             continue
         items = data if isinstance(data, list) else data.get("@graph") or [data]
         for item in items:
-            if isinstance(item, dict) and item.get("@type") == "JobPosting" and item.get("description"):
-                return html_to_text(item["description"])
+            if isinstance(item, dict) and item.get("@type") == "JobPosting":
+                text = html_to_text(item.get("description") or "")
+                if len(text) >= 300:  # Palo Alto Networks publishes the placeholder "Test" here
+                    return text
     for tag in soup(["script", "style", "noscript", "nav", "header", "footer"]):
         tag.decompose()
     text = re.sub(r"\s+", " ", (soup.find("main") or soup).get_text(" ", strip=True))

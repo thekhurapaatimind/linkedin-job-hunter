@@ -188,8 +188,10 @@ def test_http_client_does_not_retry_posts():
 
 def test_page_description_prefers_job_posting_and_ignores_empty_shells():
     from jobhunter.core.text import page_description
-    ld = '<script type="application/ld+json">{"@type": "JobPosting", "description": "&lt;p&gt;Java, 2+ years&lt;/p&gt;"}</script>'
-    assert page_description(f"<html><head>{ld}</head><body>menu</body></html>") == "Java, 2+ years"
+    ld = '<script type="application/ld+json">{"@type": "JobPosting", "description": "&lt;p&gt;%s&lt;/p&gt;"}</script>'
+    assert page_description(ld % ("Java, 2+ years. " * 30) + "menu").startswith("Java, 2+ years.")
+    body = "<main>" + "Security role, 3 years of experience. " * 30 + "</main>"
+    assert page_description(ld % "Test" + body).startswith("Security role")
     assert page_description("<html><body><div id='app'></div><nav>Jobs</nav></body></html>") == ""
     assert "experience" in page_description("<main>" + "Backend role, 3 years of experience. " * 30 + "</main>")
 
