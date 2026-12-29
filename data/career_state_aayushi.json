@@ -4779,7 +4779,7 @@
    ]
   },
   "NVIDIA": {
-   "fails": 2,
+   "fails": 3,
    "initialized": true,
    "seen": {
     "/job/Armenia-Yerevan/Software-Engineering-Intern_JR2030226": "2026-12-21T06:17:56.748716+00:00",
